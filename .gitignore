@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+source/backend/.env
+source/backend/.env.*
+!source/backend/.env.example
+media/
+backup/
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+source/backend/staticfiles/
+
+# File khoá tạm của Word/LibreOffice khi đang mở tài liệu
+.~lock.*#
+~$*

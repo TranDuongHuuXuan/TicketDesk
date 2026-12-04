@@ -1,0 +1,62 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db.models import Count
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
+from django.views import View
+from django.views.generic import CreateView, ListView
+
+from .forms import AccountCreateForm
+from .models import User
+from .permissions import is_account_admin
+
+
+class AccountAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return is_account_admin(self.request.user)
+
+
+class AccountListView(AccountAdminRequiredMixin, ListView):
+    template_name = "accounts/account_list.html"
+    context_object_name = "accounts"
+    paginate_by = 30
+
+    def get_queryset(self):
+        queryset = User.objects.annotate(ticket_count=Count("created_tickets")).order_by("role", "username")
+        role = self.request.GET.get("role")
+        if role in User.Role.values:
+            queryset = queryset.filter(role=role)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["roles"] = User.Role.choices
+        context["current_role"] = self.request.GET.get("role", "")
+        return context
+
+
+class AccountCreateView(AccountAdminRequiredMixin, CreateView):
+    form_class = AccountCreateForm
+    template_name = "accounts/account_form.html"
+    success_url = reverse_lazy("accounts:list")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Đã tạo tài khoản {self.object.username}.")
+        return response
+
+
+class AccountToggleActiveView(AccountAdminRequiredMixin, View):
+    """Khoá / mở khoá tài khoản. Gọi bằng HTMX thì chỉ trả lại một dòng của bảng."""
+
+    def post(self, request, pk):
+        account = get_object_or_404(User, pk=pk)
+        if account == request.user:
+            messages.error(request, "Không thể tự khoá tài khoản của mình.")
+        else:
+            account.is_active = not account.is_active
+            account.save(update_fields=["is_active"])
+        if request.headers.get("HX-Request"):
+            account.ticket_count = account.created_tickets.count()
+            return render(request, "accounts/_account_row.html", {"account": account})
+        return redirect("accounts:list")

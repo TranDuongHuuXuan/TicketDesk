@@ -1,0 +1,48 @@
+{# Khối thông tin ticket. Đổi trạng thái / gán người xử lý bằng HTMX sẽ thay cả khối này. #}
+<div class="card" id="ticket-summary">
+  <h1>#{{ ticket.pk }} {{ ticket.title }}</h1>
+  <p>
+    <span class="badge {{ ticket.status }}">{{ ticket.get_status_display }}</span>
+    · Ưu tiên: <strong>{{ ticket.get_priority_display }}</strong>
+    · Danh mục: {{ ticket.category.name }}
+  </p>
+  <p class="muted">
+    Tạo bởi {{ ticket.created_by.username }} lúc {{ ticket.created_at|date:"d/m/Y H:i" }}
+    · Người xử lý: {{ ticket.assignee.username|default:"chưa gán" }}
+    · Cập nhật {{ ticket.updated_at|date:"d/m/Y H:i" }}
+  </p>
+  <div style="white-space:pre-wrap">{{ ticket.description }}</div>
+
+  {% if status_form or assign_form %}
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:16px">
+    {% if status_form %}
+    <form method="post" action="{% url 'tickets:status' ticket.pk %}" class="inline-form"
+          hx-post="{% url 'tickets:status' ticket.pk %}" hx-target="#ticket-summary" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label for="status-{{ ticket.pk }}" style="margin:0">Trạng thái</label>
+      <select name="status" id="status-{{ ticket.pk }}">
+        {% for value, label in status_form.fields.status.choices %}
+          <option value="{{ value }}" {% if value == ticket.status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn secondary" type="submit">Lưu</button>
+    </form>
+    {% endif %}
+    {% if assign_form %}
+    <form method="post" action="{% url 'tickets:assign' ticket.pk %}" class="inline-form"
+          hx-post="{% url 'tickets:assign' ticket.pk %}" hx-target="#ticket-summary" hx-swap="outerHTML">
+      {% csrf_token %}
+      <label for="id_assignee" style="margin:0">Gán cho</label>
+      {{ assign_form.assignee }}
+      <button class="btn" type="submit">Gán</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if summary_error %}<p class="inline-error">{{ summary_error }}</p>{% endif %}
+
+  <p style="margin-top:16px;display:flex;gap:8px">
+    {% if can_edit %}<a class="btn secondary" href="{% url 'tickets:update' ticket.pk %}">Sửa</a>{% endif %}
+    {% if can_delete %}<a class="btn danger" href="{% url 'tickets:delete' ticket.pk %}">Xoá</a>{% endif %}
+  </p>
+</div>

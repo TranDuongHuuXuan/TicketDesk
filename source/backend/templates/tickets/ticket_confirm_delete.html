@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Xoá ticket #{{ object.pk }} · TicketDesk{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Xoá ticket #{{ object.pk }}?</h1>
+  <p>“{{ object.title }}” cùng toàn bộ bình luận và tệp đính kèm sẽ bị xoá vĩnh viễn.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn danger" type="submit">Xoá</button>
+    <a class="btn secondary" href="{% url 'tickets:detail' object.pk %}">Huỷ</a>
+  </form>
+</div>
+{% endblock %}

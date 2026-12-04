@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Tài khoản · TicketDesk{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <h1>Tài khoản</h1>
+  <a class="btn" href="{% url 'accounts:create' %}">+ Cấp tài khoản</a>
+</div>
+<p class="muted">TicketDesk không cho tự đăng ký. Admin cấp tài khoản cho nhân viên và khách hàng nội bộ, và khoá tài khoản khi người đó nghỉ.</p>
+
+<p>
+  Lọc:
+  <a href="{% url 'accounts:list' %}">{% if not current_role %}<strong>Tất cả</strong>{% else %}Tất cả{% endif %}</a>
+  {% for value, label in roles %}
+    · <a href="?role={{ value }}">{% if current_role == value %}<strong>{{ label }}</strong>{% else %}{{ label }}{% endif %}</a>
+  {% endfor %}
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Email</th><th>Vai trò</th><th>Ticket đã tạo</th><th>Trạng thái</th><th></th></tr></thead>
+  <tbody>
+    {% for account in accounts %}
+      {% include "accounts/_account_row.html" %}
+    {% empty %}
+      <tr><td colspan="7">Chưa có tài khoản.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if is_paginated %}
+<p>
+  {% if page_obj.has_previous %}<a href="?role={{ current_role }}&page={{ page_obj.previous_page_number }}">« Trước</a>{% endif %}
+  Trang {{ page_obj.number }} / {{ paginator.num_pages }}
+  {% if page_obj.has_next %}<a href="?role={{ current_role }}&page={{ page_obj.next_page_number }}">Sau »</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,53 @@
+services:
+  # Run explicitly with --profile storage-init; MinIO itself belongs to Kidspeak.
+  media-init-ticketdesk:
+    image: minio/mc:latest
+    profiles: ["storage-init"]
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+      TICKETDESK_MINIO_SECRET: ${TICKETDESK_MINIO_SECRET:-}
+    networks:
+      - kidspeak-net
+    volumes:
+      - ./docker/minio/ticketdesk-media-policy.json:/ticketdesk-media-policy.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        : "$${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env.docker}"
+        : "$${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env.docker}"
+        : "$${TICKETDESK_MINIO_SECRET:?Set TICKETDESK_MINIO_SECRET in .env.docker}"
+        mc alias set ticketdesk-minio http://media:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        mc mb ticketdesk-minio/ticketdesk-media --ignore-existing
+        mc anonymous set none ticketdesk-minio/ticketdesk-media
+        mc admin user info ticketdesk-minio ticketdesk-app >/dev/null 2>&1 || \
+          mc admin user add ticketdesk-minio ticketdesk-app "$${TICKETDESK_MINIO_SECRET}"
+        mc admin policy info ticketdesk-minio ticketdesk-media-rw >/dev/null 2>&1 || \
+          mc admin policy create ticketdesk-minio ticketdesk-media-rw /ticketdesk-media-policy.json
+        mc admin policy attach ticketdesk-minio ticketdesk-media-rw --user ticketdesk-app
+        echo 'TicketDesk private bucket and scoped credentials are ready.'
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  kidspeak-net:
+    external: true

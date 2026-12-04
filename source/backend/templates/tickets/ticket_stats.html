@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Thống kê · TicketDesk{% endblock %}
+{% block content %}
+<h1>Thống kê ticket</h1>
+<div class="grid" style="margin-bottom:16px">
+  <div class="card"><div class="muted">Tổng</div><div class="stat">{{ stats.totals.total }}</div></div>
+  <div class="card"><div class="muted">Đang mở</div><div class="stat">{{ stats.totals.open }}</div></div>
+  <div class="card"><div class="muted">Mở, chưa gán</div><div class="stat">{{ stats.totals.unassigned }}</div></div>
+  <div class="card"><div class="muted">Cần xử lý gấp</div><div class="stat">{{ stats.totals.overdue }}</div><div class="muted">Mới &gt; 3 ngày hoặc ưu tiên Cao</div></div>
+  <div class="card"><div class="muted">TB thời gian xử lý</div><div class="stat">{{ stats.totals.avg_resolution_hours|default:"—" }}</div><div class="muted">giờ</div></div>
+</div>
+
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+  <div class="card">
+    <h2>Theo trạng thái</h2>
+    <table><tr><th>Trạng thái</th><th>Số ticket</th></tr>
+      {% for row in stats.by_status %}<tr><td>{{ row.label }}</td><td>{{ row.total }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Theo mức ưu tiên</h2>
+    <table><tr><th>Ưu tiên</th><th>Số ticket</th></tr>
+      {% for row in stats.by_priority %}<tr><td>{{ row.label }}</td><td>{{ row.total }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Theo danh mục</h2>
+    <table><tr><th>Danh mục</th><th>Số ticket</th></tr>
+      {% for row in stats.by_category %}<tr><td>{{ row.name }}</td><td>{{ row.total }}</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+
+<div class="card table-wrap">
+  <h2>Theo người xử lý</h2>
+  <table>
+    <tr><th>Nhân viên</th><th>Đang mở</th><th>Đã xử lý / đóng</th><th>Tổng được gán</th></tr>
+    {% for row in stats.by_assignee %}
+      <tr><td>{{ row.username }}</td><td>{{ row.open_count }}</td><td>{{ row.resolved_count }}</td><td>{{ row.total }}</td></tr>
+    {% empty %}
+      <tr><td colspan="4">Chưa có nhân viên hỗ trợ.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 User = get_user_model()
@@ -13,29 +14,41 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = ("id", "username", "email", "role")
 
 
-class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, trim_whitespace=False)
+class TokenPairSerializer(serializers.Serializer):
+    access = serializers.CharField(read_only=True)
+    refresh = serializers.CharField(read_only=True)
 
-    class Meta:
-        model = User
-        fields = ("id", "username", "email", "password", "role")
-        read_only_fields = ("id", "role")
-        extra_kwargs = {
-            "email": {"required": True, "allow_blank": False},
-        }
 
-    def validate(self, attrs):
-        candidate_user = User(
-            username=attrs.get("username", ""),
-            email=attrs.get("email", ""),
-        )
-        validate_password(attrs["password"], user=candidate_user)
-        return attrs
+class TokenRefreshRequestSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True)
 
-    def create(self, validated_data):
-        # Never accept a privileged role from public registration.
-        validated_data.pop("role", None)
-        return User.objects.create_user(
-            **validated_data,
-            role=User.Role.REQUESTER,
-        )
+
+class TokenRefreshResponseSerializer(serializers.Serializer):
+    access = serializers.CharField(read_only=True)
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True)
+
+    def validate_refresh(self, value):
+        try:
+            token = RefreshToken(value)
+        except TokenError as exc:
+            raise serializers.ValidationError("Refresh token is invalid or expired.") from exc
+        self.context["refresh_token"] = token
+        return value
+
+
+class MessageSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+
+
+class AuthenticationErrorSerializer(serializers.Serializer):
+    detail = serializers.CharField()
+    code = serializers.CharField(required=False)
+    messages = serializers.ListField(child=serializers.DictField(), required=False)
+
+
+class LogoutErrorSerializer(serializers.Serializer):
+    refresh = serializers.ListField(child=serializers.CharField(), required=False)
+    non_field_errors = serializers.ListField(child=serializers.CharField(), required=False)
