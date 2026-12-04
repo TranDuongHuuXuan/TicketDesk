@@ -1,0 +1,33 @@
+meta {
+  name: Khach hang khac tao ticket
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/tickets/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherAccessToken}}
+}
+
+body:json {
+  {
+    "title": "Ticket riêng của khách khác",
+    "description": "Không ai khác được xem.",
+    "category": "{{categoryId}}"
+  }
+}
+
+script:post-response {
+  bru.setEnvVar("otherTicketId", res.body.id);
+}
+
+tests {
+  test("HTTP 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}

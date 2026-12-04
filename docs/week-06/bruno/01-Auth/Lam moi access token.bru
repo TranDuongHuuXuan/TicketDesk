@@ -1,0 +1,27 @@
+meta {
+  name: Lam moi access token
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  bru.setEnvVar("accessToken", res.body.access);
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

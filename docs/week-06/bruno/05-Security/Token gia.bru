@@ -1,0 +1,25 @@
+meta {
+  name: Token gia
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/tickets/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenGia}}
+}
+
+tests {
+  test("HTTP 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}
+
+docs {
+  Biến tokenGia không tồn tại nên header là 'Bearer {{tokenGia}}' — một token sai định dạng.
+}

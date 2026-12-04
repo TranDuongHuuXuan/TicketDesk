@@ -1,0 +1,31 @@
+meta {
+  name: Gia mao trang thai khi tao
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/tickets/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Tiêu đề hợp lệ",
+    "description": "x",
+    "category": "{{categoryId}}",
+    "status": "CLOSED",
+    "created_by": 1
+  }
+}
+
+tests {
+  test("HTTP 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

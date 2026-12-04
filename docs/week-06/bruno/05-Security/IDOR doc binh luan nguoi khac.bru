@@ -1,0 +1,21 @@
+meta {
+  name: IDOR doc binh luan nguoi khac
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/tickets/{{otherTicketId}}/comments/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 404", function() {
+    expect(res.status).to.equal(404);
+  });
+}

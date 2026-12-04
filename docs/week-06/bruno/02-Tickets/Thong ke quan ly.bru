@@ -1,0 +1,21 @@
+meta {
+  name: Thong ke quan ly
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/tickets/stats/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

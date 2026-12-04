@@ -1,0 +1,25 @@
+meta {
+  name: Lay id nhan vien ho tro
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/me/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{agentAccessToken}}
+}
+
+script:post-response {
+  bru.setEnvVar("agentId", res.body.id);
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

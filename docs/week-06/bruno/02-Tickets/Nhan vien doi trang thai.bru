@@ -1,0 +1,27 @@
+meta {
+  name: Nhan vien doi trang thai
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/tickets/{{ticketId}}/status/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{agentAccessToken}}
+}
+
+body:json {
+  {
+    "status": "RESOLVED"
+  }
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

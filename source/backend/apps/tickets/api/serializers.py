@@ -76,13 +76,13 @@ class AttachmentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_original_name(self, attachment):
+    def get_original_name(self, attachment) -> str:
         return attachment.file.name.rsplit("/", 1)[-1]
 
-    def get_file_size(self, attachment):
+    def get_file_size(self, attachment) -> int:
         return attachment.file.size
 
-    def get_file_url(self, attachment):
+    def get_file_url(self, attachment) -> str:
         url = attachment.file.url
         request = self.context.get("request")
         if not settings.USE_S3 and request:

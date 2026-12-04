@@ -1,0 +1,32 @@
+meta {
+  name: Loc tim kiem sap xep
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tickets/
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: new
+  priority: high
+  search: máy in
+  ordering: -created_at
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  django-filter: status, priority, category, assignee, created_by, unassigned, created_after, created_before.
+}

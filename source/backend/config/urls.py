@@ -4,6 +4,8 @@ from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
+
+from apps.tickets.api.urls import category_router
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
@@ -24,6 +26,7 @@ urlpatterns = [
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/tickets/", include("apps.tickets.api.urls")),
+    path("api/categories/", include(category_router.urls)),
 ]
 
 if settings.DEBUG and not settings.USE_S3:

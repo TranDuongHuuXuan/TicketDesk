@@ -1,0 +1,30 @@
+meta {
+  name: Them binh luan
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/tickets/{{ticketId}}/comments/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "content": "Em gửi thêm ảnh lỗi."
+  }
+}
+
+tests {
+  test("HTTP 201", function() {
+    expect(res.status).to.equal(201);
+  });
+  test("người viết lấy từ token", function() {
+    expect(res.body.author.username).to.equal(bru.getEnvVar("username"));
+  });
+}

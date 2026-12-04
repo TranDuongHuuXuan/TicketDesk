@@ -1,0 +1,25 @@
+meta {
+  name: Loc trang thai sai
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/tickets/
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: DONE
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

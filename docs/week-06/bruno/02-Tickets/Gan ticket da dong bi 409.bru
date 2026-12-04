@@ -1,0 +1,27 @@
+meta {
+  name: Gan ticket da dong bi 409
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/tickets/{{ticketId}}/assign/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+body:json {
+  {
+    "assignee": {{agentId}}
+  }
+}
+
+tests {
+  test("HTTP 409", function() {
+    expect(res.status).to.equal(409);
+  });
+}
