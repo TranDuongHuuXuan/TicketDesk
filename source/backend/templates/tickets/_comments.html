@@ -1,0 +1,18 @@
+{# Gửi bình luận bằng HTMX: server trả lại cả khối này kèm bình luận mới. #}
+<div class="card" id="comments">
+  <h2>Bình luận ({{ ticket.comments.all|length }})</h2>
+  {% for c in ticket.comments.all %}
+    <div style="border-bottom:1px solid var(--line);padding:8px 0">
+      <strong>{{ c.author.username }}</strong> <span class="muted">{{ c.created_at|date:"d/m/Y H:i" }}</span>
+      <div style="white-space:pre-wrap">{{ c.content }}</div>
+    </div>
+  {% empty %}
+    <p class="muted">Chưa có bình luận.</p>
+  {% endfor %}
+  <form method="post" action="{% url 'tickets:detail' ticket.pk %}" style="margin-top:12px" novalidate
+        hx-post="{% url 'tickets:detail' ticket.pk %}" hx-target="#comments" hx-swap="outerHTML">
+    {% csrf_token %}
+    {{ comment_form.as_div }}
+    <button class="btn" type="submit">Gửi bình luận</button>
+  </form>
+</div>

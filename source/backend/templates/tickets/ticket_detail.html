@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.pk }} {{ ticket.title }} · TicketDesk{% endblock %}
+{% block content %}
+<p><a href="{% url 'tickets:list' %}">« Danh sách</a></p>
+
+{% include "tickets/_ticket_summary.html" %}
+
+{% if ticket.attachments.all %}
+<div class="card">
+  <h2>Tệp đính kèm</h2>
+  <ul>
+    {% for a in ticket.attachments.all %}
+      <li><a href="{% url 'ticket-attachment-detail' ticket.pk a.pk %}">{{ a.file.name }}</a> <span class="muted">({{ a.get_file_type_display }})</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% include "tickets/_comments.html" %}
+{% endblock %}

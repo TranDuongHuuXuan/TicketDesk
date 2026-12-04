@@ -1,32 +1,196 @@
+from django.contrib.auth import get_user_model
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenRefreshView
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 
-from .serializers import RegisterSerializer, UserSerializer
+from .serializers import (
+    AuthenticationErrorSerializer,
+    LogoutErrorSerializer,
+    LogoutSerializer,
+    MessageSerializer,
+    TokenPairSerializer,
+    TokenRefreshRequestSerializer,
+    TokenRefreshResponseSerializer,
+    UserSerializer,
+)
+from .permissions import IsUserDirectoryAdmin
 
 
-class RegisterView(generics.CreateAPIView):
-    serializer_class = RegisterSerializer
-    permission_classes = (AllowAny,)
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response(
-            UserSerializer(user).data,
-            status=status.HTTP_201_CREATED,
-        )
+User = get_user_model()
 
 
 class UserProfileView(APIView):
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Get the current user",
+        description="Return the profile belonging to the valid JWT access token.",
+        responses={
+            200: UserSerializer,
+            401: OpenApiResponse(AuthenticationErrorSerializer, description="Access token is missing, invalid, or expired."),
+        },
+        examples=[
+            OpenApiExample(
+                "Current user response",
+                value={"id": 1, "username": "customer01", "email": "customer@example.com", "role": "REQUESTER"},
+                response_only=True,
+                status_codes=["200"],
+            ),
+        ],
+        auth=[{"jwtAuth": []}],
+    )
     def get(self, request):
         return Response(UserSerializer(request.user).data)
 
 
+class UserListView(generics.ListAPIView):
+    serializer_class = UserSerializer
+    permission_classes = (IsUserDirectoryAdmin,)
+    queryset = User.objects.all().order_by("id")
+
+    @extend_schema(
+        tags=["Users"],
+        summary="List users",
+        description=(
+            "Return the public user fields for all accounts. Requires a valid JWT and "
+            "either Django superuser access or the TicketDesk ADMIN role."
+        ),
+        responses={
+            200: UserSerializer(many=True),
+            401: OpenApiResponse(AuthenticationErrorSerializer, description="Access token is missing, invalid, or expired."),
+            403: OpenApiResponse(description="The authenticated user is not an administrator."),
+        },
+        examples=[
+            OpenApiExample(
+                "User list response",
+                value=[
+                    {"id": 1, "username": "customer01", "email": "customer@example.com", "role": "REQUESTER"},
+                    {"id": 2, "username": "agent01", "email": "agent@example.com", "role": "SUPPORT_AGENT"},
+                ],
+                response_only=True,
+                status_codes=["200"],
+            ),
+        ],
+        auth=[{"jwtAuth": []}],
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
+
+
 class LoginView(TokenObtainPairView):
     permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Log in and obtain JWT tokens",
+        description="Authenticate with username and password. Inactive or invalid accounts receive the same 401 response.",
+        request=TokenObtainPairSerializer,
+        responses={
+            200: TokenPairSerializer,
+            401: OpenApiResponse(AuthenticationErrorSerializer, description="Credentials are invalid or the account is inactive."),
+        },
+        examples=[
+            OpenApiExample(
+                "Login request",
+                value={"username": "customer01", "password": "StrongPassword123!"},
+                request_only=True,
+            ),
+            OpenApiExample(
+                "Login response",
+                value={"access": "ACCESS_TOKEN", "refresh": "REFRESH_TOKEN"},
+                response_only=True,
+                status_codes=["200"],
+            ),
+            OpenApiExample(
+                "Invalid credentials",
+                value={
+                    "detail": "No active account found with the given credentials",
+                    "code": "no_active_account",
+                },
+                response_only=True,
+                status_codes=["401"],
+            ),
+        ],
+        auth=[],
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+class RefreshTokenView(TokenRefreshView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Refresh an access token",
+        description="Exchange a valid refresh token for a new access token.",
+        request=TokenRefreshRequestSerializer,
+        responses={
+            200: TokenRefreshResponseSerializer,
+            401: OpenApiResponse(AuthenticationErrorSerializer, description="Refresh token is invalid, expired, or revoked."),
+        },
+        examples=[
+            OpenApiExample("Refresh request", value={"refresh": "REFRESH_TOKEN"}, request_only=True),
+            OpenApiExample(
+                "Refresh response",
+                value={"access": "NEW_ACCESS_TOKEN"},
+                response_only=True,
+                status_codes=["200"],
+            ),
+        ],
+        auth=[],
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+class LegacyRefreshTokenView(RefreshTokenView):
+    @extend_schema(exclude=True)
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+class LogoutView(APIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Log out and revoke a refresh token",
+        description=(
+            "Blacklist the submitted refresh token. This endpoint uses the refresh-token "
+            "credential in the request body and does not require an access token."
+        ),
+        request=LogoutSerializer,
+        responses={
+            200: MessageSerializer,
+            400: OpenApiResponse(LogoutErrorSerializer, description="Refresh token is invalid, expired, or already revoked."),
+        },
+        examples=[
+            OpenApiExample("Logout request", value={"refresh": "REFRESH_TOKEN"}, request_only=True),
+            OpenApiExample(
+                "Logout response",
+                value={"detail": "Refresh token revoked."},
+                response_only=True,
+                status_codes=["200"],
+            ),
+        ],
+        auth=[],
+    )
+    def post(self, request):
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.context["refresh_token"].blacklist()
+        except TokenError as exc:
+            return Response({"refresh": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "Refresh token revoked."}, status=status.HTTP_200_OK)

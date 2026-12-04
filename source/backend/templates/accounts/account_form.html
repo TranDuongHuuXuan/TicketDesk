@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Cấp tài khoản · TicketDesk{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Cấp tài khoản</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="btn" type="submit">Tạo</button>
+    <a class="btn secondary" href="{% url 'accounts:list' %}">Huỷ</a>
+  </form>
+</div>
+{% endblock %}

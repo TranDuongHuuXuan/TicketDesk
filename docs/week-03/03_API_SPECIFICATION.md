@@ -26,7 +26,7 @@ Eleven endpoints are listed to meet the requested minimum while staying within a
 
 | # | Method | Endpoint | Purpose | Authentication | Authorization policy | Success / key errors |
 |---:|---|---|---|---|---|---|
-| 1 | POST | `/api/auth/register/` | Register account | Public | Role is always `REQUESTER`; privilege escalation is prohibited. | 201; 400 invalid fields/username conflict |
+| 1 | ~~POST~~ | ~~`/api/auth/register/`~~ | Đã bỏ (tuần 5, theo góp ý mentor) | — | Helpdesk nội bộ không cho tự đăng ký; ADMIN cấp tài khoản. | — |
 | 2 | POST | `/api/auth/login/` | Obtain access and refresh tokens | Public | Valid account credentials required. | 200; 401 invalid credentials |
 | 3 | POST | `/api/auth/token/refresh/` | Obtain a new access token | Refresh token in body; no access token | Token validity handled by JWT policy. Rotation/blacklisting is not specified. | 200; 401 invalid/expired refresh |
 | 4 | GET | `/api/auth/me/` | Read current user's profile | Access JWT required | Own profile only. | 200; 401 missing/invalid token |
@@ -86,7 +86,9 @@ There is no `is_internal` or visibility property. All returned comments are publ
 
 ## 5. Detailed endpoint contracts
 
-### 5.1 Register — `POST /api/auth/register/`
+### 5.1 Register — `POST /api/auth/register/` (đã bỏ)
+
+> Cập nhật: endpoint này đã bị xoá. Trong helpdesk nội bộ, khách hàng là nhân viên các phòng ban và tài khoản do ADMIN cấp, nên màn đăng ký công khai là sai nghiệp vụ. Phần dưới giữ lại để đối chiếu lịch sử.
 
 **Authentication:** none. **Authorization:** public self-registration; server assigns Requester role.
 
