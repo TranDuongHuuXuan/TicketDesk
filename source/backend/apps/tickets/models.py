@@ -85,6 +85,19 @@ class Ticket(models.Model):
     def is_closed(self):
         return self.status == self.Status.CLOSED
 
+    # Tuần 8: nhớ trạng thái / người xử lý lúc đọc từ DB, để signal post_save biết
+    # cái gì vừa đổi (đổi trạng thái → email người gửi, gán mới → email nhân viên).
+    # Mọi đường sửa ticket (service, form web, serializer API) đều đi qua save().
+    @classmethod
+    def from_db(cls, db, field_names, values, *args, **kwargs):
+        instance = super().from_db(db, field_names, values, *args, **kwargs)
+        instance.remember_state()
+        return instance
+
+    def remember_state(self):
+        self._loaded_status = self.__dict__.get("status")
+        self._loaded_assignee_id = self.__dict__.get("assignee_id")
+
 
 class Comment(models.Model):
     ticket = models.ForeignKey(
@@ -137,3 +150,38 @@ class Attachment(models.Model):
 
     def __str__(self):
         return f"Attachment #{self.pk} on ticket #{self.ticket_id}"
+
+
+class TicketExport(models.Model):
+    """Một lần xuất danh sách ticket ra Excel, chạy nền bằng Celery (tuần 8).
+
+    Người dùng tạo yêu cầu → nhận ngay id → task ghi file → trạng thái DONE → tải về.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Đang chờ"
+        RUNNING = "RUNNING", "Đang xuất"
+        DONE = "DONE", "Hoàn tất"
+        FAILED = "FAILED", "Lỗi"
+
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ticket_exports"
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    # Bộ lọc lúc yêu cầu (status, priority, category, search…), áp lại khi task chạy.
+    params = models.JSONField(default=dict, blank=True)
+    file = models.FileField(upload_to="exports/%Y/%m/", blank=True)
+    row_count = models.PositiveIntegerField(null=True, blank=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Export #{self.pk} ({self.status})"
+
+    @property
+    def is_finished(self):
+        return self.status in (self.Status.DONE, self.Status.FAILED)

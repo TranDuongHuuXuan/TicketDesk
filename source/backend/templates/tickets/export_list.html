@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Xuất Excel · TicketDesk{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+  <h1>Xuất Excel</h1>
+  <a class="btn secondary" href="{% url 'tickets:list' %}">← Danh sách ticket</a>
+</div>
+<p class="muted">File được tạo nền bởi Celery worker; bảng tự cập nhật, xong thì có nút tải về.</p>
+<div class="card table-wrap">
+  <table>
+    <tr><th>#</th><th>Bộ lọc</th><th>Trạng thái</th><th>Số dòng</th><th>Yêu cầu lúc</th><th>Xong lúc</th><th></th></tr>
+    {% for export in exports %}
+      {% include "tickets/_export_row.html" %}
+    {% empty %}
+      <tr><td colspan="7">Chưa có lần xuất nào. Vào danh sách ticket, chọn bộ lọc rồi bấm “Xuất Excel”.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

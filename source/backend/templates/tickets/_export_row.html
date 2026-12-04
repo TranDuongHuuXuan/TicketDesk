@@ -1,0 +1,15 @@
+{# Chưa xong: tự gọi lại mỗi 2 giây và thay chính dòng này. Xong: dừng gọi. #}
+<tr id="export-{{ export.pk }}"
+    {% if not export.is_finished %}hx-get="{% url 'tickets:export-status' export.pk %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  <td>{{ export.pk }}</td>
+  <td>{% for key, value in export.params.items %}<code>{{ key }}={{ value }}</code> {% empty %}<span class="muted">Tất cả ticket được xem</span>{% endfor %}</td>
+  <td>
+    {% if export.status == "DONE" %}<span class="badge" style="background:#dcfce7;color:#166534">{{ export.get_status_display }}</span>
+    {% elif export.status == "FAILED" %}<span class="badge" style="background:#fee2e2;color:#991b1b" title="{{ export.error }}">{{ export.get_status_display }}</span>
+    {% else %}<span class="badge" style="background:#fef9c3;color:#854d0e">{{ export.get_status_display }}…</span>{% endif %}
+  </td>
+  <td>{{ export.row_count|default_if_none:"—" }}</td>
+  <td>{{ export.created_at|date:"d/m/Y H:i:s" }}</td>
+  <td>{{ export.finished_at|date:"d/m/Y H:i:s"|default:"—" }}</td>
+  <td>{% if export.status == "DONE" %}<a class="btn" href="{% url 'tickets:export-download' export.pk %}">Tải .xlsx</a>{% endif %}</td>
+</tr>

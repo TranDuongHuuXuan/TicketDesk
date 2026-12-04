@@ -56,6 +56,20 @@ class UserProfileView(APIView):
     def get(self, request):
         return Response(UserSerializer(request.user).data)
 
+    @extend_schema(
+        tags=["Authentication"],
+        summary="Turn email notifications on or off",
+        description="Only `email_notifications` can be changed; other fields are read-only.",
+        request=UserSerializer,
+        responses={200: UserSerializer, 400: OpenApiResponse(description="Invalid value.")},
+        auth=[{"jwtAuth": []}],  # type: ignore[list-item]
+    )
+    def patch(self, request):
+        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
 
 class UserListView(generics.ListAPIView):
     serializer_class = UserSerializer

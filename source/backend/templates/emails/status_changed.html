@@ -1,0 +1,6 @@
+{% include "emails/_layout_start.html" %}
+    <p>Xin chào <b>{{ user.username }}</b>,</p>
+    <p>Ticket <b>#{{ ticket.pk }}</b> “{{ ticket.title }}” vừa chuyển trạng thái:</p>
+    <p style="font-size:16px"><span style="background:#f3f4f6;padding:3px 8px;border-radius:4px">{{ old_status }}</span> → <span style="background:#dcfce7;padding:3px 8px;border-radius:4px;font-weight:600">{{ new_status }}</span></p>
+    <p><a href="{{ url }}" style="background:#2F5597;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none">Xem ticket #{{ ticket.pk }}</a></p>
+{% include "emails/_layout_end.html" %}

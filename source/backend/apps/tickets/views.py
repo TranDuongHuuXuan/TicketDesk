@@ -41,7 +41,7 @@ from .forms import (
     TicketStatusForm,
 )
 from .models import Comment, Ticket
-from .stats import ticket_statistics
+from .stats import cached_ticket_statistics
 
 
 def is_htmx(request):
@@ -289,5 +289,5 @@ class TicketStatsView(ManagerRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["stats"] = ticket_statistics()
+        context["stats"] = cached_ticket_statistics()
         return context
