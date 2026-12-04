@@ -31,6 +31,20 @@ python manage.py runserver
 Mở http://127.0.0.1:8000/ và đăng nhập bằng một tài khoản mẫu. Thanh django-debug-toolbar hiện ở bên phải
 (chỉ trong môi trường dev) để xem số query SQL của từng trang.
 
+## Tác vụ nền (tuần 8)
+
+Cần Redis (broker + cache) và Mailpit (SMTP giả để xem email):
+
+```powershell
+docker compose up -d redis mailpit          # Mailpit: http://localhost:8025
+cd source/backend
+venv\Scripts\celery -A config worker -l info --pool=solo   # terminal 1 (Windows: --pool=solo)
+venv\Scripts\celery -A config beat -l info                 # terminal 2: nhắc ticket quá hạn 8:00 mỗi ngày
+```
+
+Đổi trạng thái / gán ticket → email gửi nền; danh sách ticket có nút **Xuất Excel** (trang `/tickets/exports/`,
+API `/api/exports/`); trang thống kê được cache trong Redis.
+
 ## Settings
 
 | Module | Dùng khi |
@@ -48,6 +62,7 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
 | `python manage.py seed_demo` | Tài khoản demo theo vai trò + vài ticket (chạy lại không trùng) |
 | `python manage.py seed_tickets --count 10000 [--clear]` | Nạp nhiều ticket/bình luận bằng `bulk_create` |
 | `python manage.py measure_queries [--explain]` | Đo số query/thời gian trước–sau tối ưu, EXPLAIN ANALYZE |
+| `python manage.py measure_stats_cache [--runs 20]` | Đo thời gian trang thống kê khi không có / có cache |
 | `python -m pytest` | Chạy toàn bộ test (cần PostgreSQL đang chạy; cài trước `pip install -r requirements-dev.txt`) |
 | `python -m pytest --cov --cov-report=term-missing` | Chạy test kèm đo coverage |
 | `ruff check . && ruff format --check . && mypy .` | Kiểm tra lint, format, kiểu |
@@ -61,6 +76,8 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
   bộ request Bruno ở `docs/week-06/Minh chứng/` (mở bằng Bruno, chọn môi trường `local`)
 - Tuần 07: `docs/week-07/` (pytest + factory_boy, test từ tiêu chí nghiệm thu, coverage, ruff, mypy,
   pre-commit, code review, câu hỏi kiểm tra)
+- Tuần 08: `docs/week-08/` (Celery + Redis, email thông báo, xuất Excel chạy nền, Celery Beat, cache, logging;
+  minh chứng ảnh chụp ở `docs/week-08/minh-chung/`)
 - Báo cáo tuần: `docs/internship/weekly-reports/`
 
 ## File storage (local or MinIO)

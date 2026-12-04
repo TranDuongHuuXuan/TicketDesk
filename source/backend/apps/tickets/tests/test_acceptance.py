@@ -8,6 +8,7 @@ Bảng đối chiếu đầy đủ: docs/week-07/02_TEST_TU_TIEU_CHI_NGHIEM_THU.
 """
 
 import pytest
+from django.core import mail
 from django.urls import reverse
 
 from apps.tickets.models import Comment, Ticket
@@ -257,10 +258,33 @@ class TestUS09Assign:
         assert resp.status_code == 403
 
 
-@pytest.mark.skip(reason="US-10 (thông báo) chưa nằm trong phạm vi tuần 1–7; dự kiến tuần 8.")
 class TestUS10Notifications:
-    def test_ac10_1_event_sends_notification(self):
-        raise NotImplementedError
+    """Tuần 8: email chạy nền qua Celery (trong test: eager + mail.outbox)."""
+
+    def test_ac10_1_status_change_notifies_owner_with_reference(
+        self, api_as, agent, assigned_ticket, django_capture_on_commit_callbacks
+    ):
+        with django_capture_on_commit_callbacks(execute=True):
+            api_as(agent).patch(
+                f"{detail(assigned_ticket)}status/", {"status": "RESOLVED"}, format="json"
+            )
+
+        (email,) = mail.outbox
+        assert email.to == [assigned_ticket.created_by.email]
+        assert f"#{assigned_ticket.pk}" in email.subject  # mã tham chiếu
+        assert f"/tickets/{assigned_ticket.pk}/" in email.body  # liên kết
+
+    def test_ac10_2_opted_out_user_gets_no_email(
+        self, api_as, agent, requester, assigned_ticket, django_capture_on_commit_callbacks
+    ):
+        api_as(requester).patch("/api/auth/me/", {"email_notifications": False}, format="json")
+
+        with django_capture_on_commit_callbacks(execute=True):
+            api_as(agent).patch(
+                f"{detail(assigned_ticket)}status/", {"status": "RESOLVED"}, format="json"
+            )
+
+        assert mail.outbox == []
 
 
 class TestUS11SearchFilter:

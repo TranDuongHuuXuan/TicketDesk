@@ -1,0 +1,6 @@
+{% include "emails/_layout_start.html" %}
+    <p>Xin chào <b>{{ user.username }}</b>,</p>
+    <p>Bạn vừa được gán xử lý ticket <b>#{{ ticket.pk }}</b> “{{ ticket.title }}”.</p>
+    <p>Danh mục: {{ ticket.category.name }} · Ưu tiên: <b>{{ ticket.get_priority_display }}</b></p>
+    <p><a href="{{ url }}" style="background:#2F5597;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none">Mở ticket #{{ ticket.pk }}</a></p>
+{% include "emails/_layout_end.html" %}

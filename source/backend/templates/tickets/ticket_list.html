@@ -3,7 +3,19 @@
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
   <h1>Danh sách ticket</h1>
-  {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">+ Tạo ticket</a>{% endif %}
+  <div style="display:flex;gap:8px">
+    {# Tuần 8: xuất Excel chạy nền theo bộ lọc đang chọn (lấy lúc bấm nút, vì HTMX lọc không tải lại trang). #}
+    <form method="post" action="{% url 'tickets:exports' %}" id="export-form"
+          onsubmit="for (const n of ['q', 'status', 'priority']) this.elements[n].value = document.getElementById('id_' + n).value">
+      {% csrf_token %}
+      <input type="hidden" name="q" value="{{ request.GET.q }}">
+      <input type="hidden" name="status" value="{{ request.GET.status }}">
+      <input type="hidden" name="priority" value="{{ request.GET.priority }}">
+      <button class="btn secondary" type="submit">Xuất Excel</button>
+    </form>
+    <a class="btn secondary" href="{% url 'tickets:exports' %}">Các lần xuất</a>
+    {% if can_create %}<a class="btn" href="{% url 'tickets:create' %}">+ Tạo ticket</a>{% endif %}
+  </div>
 </div>
 
 {# Gõ từ khoá hoặc đổi bộ lọc: HTMX gọi lại view và chỉ thay #ticket-table. #}

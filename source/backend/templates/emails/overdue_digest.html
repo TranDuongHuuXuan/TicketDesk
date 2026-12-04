@@ -1,0 +1,9 @@
+{% include "emails/_layout_start.html" %}
+    <p>Xin chào <b>{{ user.username }}</b>,</p>
+    <p>Ngày {{ date }} có <b>{{ total }}</b> ticket cần xử lý gấp (mới quá 3 ngày, hoặc ưu tiên Cao mà chưa ai nhận):</p>
+    <table style="border-collapse:collapse;width:100%;font-size:13px">
+      <tr style="background:#f3f4f6"><th style="text-align:left;padding:6px">Mã</th><th style="text-align:left;padding:6px">Tiêu đề</th><th style="text-align:left;padding:6px">Ưu tiên</th><th style="text-align:left;padding:6px">Ngày tạo</th></tr>
+      {% for row in rows %}{% with t=row.ticket %}<tr style="border-top:1px solid #e5e7eb"><td style="padding:6px"><a href="{{ row.url }}">#{{ t.pk }}</a></td><td style="padding:6px">{{ t.title }}</td><td style="padding:6px">{{ t.get_priority_display }}</td><td style="padding:6px">{{ t.created_at|date:"d/m/Y" }}</td></tr>{% endwith %}{% endfor %}
+    </table>
+    {% if more > 0 %}<p>… và {{ more }} ticket khác.</p>{% endif %}
+{% include "emails/_layout_end.html" %}

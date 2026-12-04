@@ -12,6 +12,17 @@ from rest_framework.test import APIClient
 from apps.tickets.tests.factories import CategoryFactory, TicketFactory, UserFactory
 
 
+@pytest.fixture(autouse=True)
+def clear_cache():
+    """Tuần 8: cache (thống kê, dấu "đã gửi email") sống suốt tiến trình test → xoá trước
+    mỗi test để test không phụ thuộc thứ tự chạy."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()
+
+
 @pytest.fixture
 def api():
     """APIClient chưa đăng nhập."""

@@ -1,0 +1,10 @@
+{% autoescape off %}
+Xin chào {{ user.username }},
+
+Ticket #{{ ticket.pk }} "{{ ticket.title }}" vừa chuyển trạng thái:
+  {{ old_status }} → {{ new_status }}
+
+Xem chi tiết: {{ url }}
+
+— TicketDesk
+{% endautoescape %}

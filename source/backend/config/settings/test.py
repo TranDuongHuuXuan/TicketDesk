@@ -26,3 +26,11 @@ STORAGES = {
 }
 
 ENABLE_DEBUG_TOOLBAR = False
+
+# Tuần 8: task Celery chạy ngay trong tiến trình test (không cần Redis/worker),
+# lỗi trong task ném thẳng ra test thay vì bị nuốt.
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_TASK_EAGER_PROPAGATES = True
+
+# Cache trong bộ nhớ: test không phụ thuộc Redis, mỗi tiến trình một cache riêng.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

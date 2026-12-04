@@ -26,6 +26,7 @@ urlpatterns = [
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/tickets/", include("apps.tickets.api.urls")),
+    path("api/exports/", include("apps.tickets.api.export_urls")),
     path("api/categories/", include(category_router.urls)),
 ]
 

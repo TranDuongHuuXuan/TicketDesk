@@ -5,8 +5,11 @@ tickets in Python. The whole report costs a fixed number of queries no matter ho
 many tickets exist (see test_stats.py).
 """
 
+import logging
 from datetime import timedelta
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, Q
 from django.utils import timezone
 
@@ -16,6 +19,19 @@ from .models import Category, Ticket
 
 OPEN_STATUSES = (Ticket.Status.NEW, Ticket.Status.IN_PROGRESS)
 OVERDUE_AFTER = timedelta(days=3)
+STATS_CACHE_KEY = "stats:tickets:v1"
+logger = logging.getLogger(__name__)
+
+
+def overdue_q(now=None):
+    """Ticket "cần xử lý gấp": mới quá 3 ngày, hoặc ưu tiên cao mà vẫn mới.
+
+    Dùng chung cho trang thống kê và task nhắc việc (tasks.remind_overdue_tickets).
+    """
+    overdue_before = (now or timezone.now()) - OVERDUE_AFTER
+    return Q(status=Ticket.Status.NEW) & (
+        Q(created_at__lt=overdue_before) | Q(priority=Ticket.Priority.HIGH)
+    )
 
 
 def _labelled(rows, key, choices):
@@ -25,7 +41,6 @@ def _labelled(rows, key, choices):
 
 def ticket_statistics():
     tickets = Ticket.objects.all()
-    overdue_before = timezone.now() - OVERDUE_AFTER
 
     # 1 query: several aggregates in a single SELECT.
     totals = tickets.aggregate(
@@ -33,11 +48,7 @@ def ticket_statistics():
         open=Count("id", filter=Q(status__in=OPEN_STATUSES)),
         unassigned=Count("id", filter=Q(assignee__isnull=True, status__in=OPEN_STATUSES)),
         # "New for more than 3 days, or high priority and still new" (Q objects combined with |).
-        overdue=Count(
-            "id",
-            filter=Q(status=Ticket.Status.NEW)
-            & (Q(created_at__lt=overdue_before) | Q(priority=Ticket.Priority.HIGH)),
-        ),
+        overdue=Count("id", filter=overdue_q()),
         avg_resolution=Avg(
             ExpressionWrapper(F("updated_at") - F("created_at"), output_field=DurationField()),
             filter=Q(status__in=(Ticket.Status.RESOLVED, Ticket.Status.CLOSED)),
@@ -90,3 +101,31 @@ def ticket_statistics():
         "by_category": by_category,
         "by_assignee": by_assignee,
     }
+
+
+# --- Tuần 8: cache ----------------------------------------------------------
+# Thống kê đọc nhiều, tính tốn 5 query GROUP BY trên toàn bảng, chấp nhận trễ vài phút
+# → hợp để cache. Cache bị xoá ngay khi ticket / danh mục / nhân viên thay đổi
+# (apps/tickets/signals.py), TIMEOUT chỉ là lưới an toàn nếu có chỗ quên xoá.
+
+
+# Cache là phần phụ: Redis chết thì tính thẳng từ database và ghi log, KHÔNG làm hỏng
+# request (đổi trạng thái ticket gọi invalidate_stats() qua signal).
+
+
+def cached_ticket_statistics():
+    try:
+        return cache.get_or_set(
+            STATS_CACHE_KEY, ticket_statistics, timeout=settings.STATS_CACHE_TIMEOUT
+        )
+    except Exception:
+        logger.warning("stats_cache_unavailable", exc_info=True)
+        return ticket_statistics()
+
+
+def invalidate_stats():
+    try:
+        cache.delete(STATS_CACHE_KEY)
+    except Exception:
+        # Không xoá được: số liệu cũ tối đa STATS_CACHE_TIMEOUT (5 phút) sau khi Redis sống lại.
+        logger.warning("stats_cache_invalidate_failed", exc_info=True)

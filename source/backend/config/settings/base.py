@@ -3,6 +3,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 # Settings shared by every environment; dev.py and prod.py import from here.
 
@@ -172,6 +173,11 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
     "REDOC_DIST": "SIDECAR",
+    # Tuần 8: Ticket.status và TicketExport.status đều tên "status" → đặt tên enum riêng.
+    "ENUM_NAME_OVERRIDES": {
+        "TicketStatusEnum": "apps.tickets.models.Ticket.Status",
+        "ExportStatusEnum": "apps.tickets.models.TicketExport.Status",
+    },
     "APPEND_COMPONENTS": {
         "securitySchemes": {
             "jwtAuth": {
@@ -187,4 +193,86 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+# ---------------------------------------------------------------------------
+# Tuần 8: tác vụ nền, email, cache, logging
+# ---------------------------------------------------------------------------
+# 127.0.0.1 thay vì localhost: trên Windows "localhost" thử cả IPv6 (::1) trước,
+# nên khi Redis chết phải chờ gấp đôi.
+REDIS_URL = env("REDIS_URL", default="redis://127.0.0.1:6379")
+
+# Celery: Redis db 0 làm broker. Không cần result backend vì không task nào
+# trả kết quả cho người gọi (trạng thái xuất Excel lưu trong bảng TicketExport).
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=f"{REDIS_URL}/0")
+CELERY_TASK_TIME_LIMIT = 120  # giây: quá thì worker giết task
+CELERY_TASK_SOFT_TIME_LIMIT = 100  # giây: báo SoftTimeLimitExceeded để task tự dọn dẹp
+CELERY_TASK_ACKS_LATE = True  # worker chết giữa chừng → task được giao lại (task phải idempotent)
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Redis không kết nối được lúc gửi task: chờ tối đa 1 giây, thử lại 1 lần rồi báo lỗi,
+# tránh request của người dùng bị treo lâu (lỗi được enqueue() ghi log, xem tasks.py).
+CELERY_BROKER_CONNECTION_TIMEOUT = 1  # mặc định 4 giây
+CELERY_TASK_PUBLISH_RETRY_POLICY = {
+    "max_retries": 1,
+    "interval_start": 0,
+    "interval_step": 0.2,
+    "interval_max": 0.2,
+}
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+
+# Lịch định kỳ (Celery Beat). Cron 5 trường "phút giờ ngày tháng thứ";
+# mặc định 8:00 sáng mỗi ngày, đổi được qua biến môi trường để demo.
+OVERDUE_REMINDER_CRON = env("OVERDUE_REMINDER_CRON", default="0 8 * * *")
+_cron = OVERDUE_REMINDER_CRON.split()
+CELERY_BEAT_SCHEDULE = {
+    "nhac-ticket-qua-han": {
+        "task": "apps.tickets.tasks.remind_overdue_tickets",
+        "schedule": crontab(
+            minute=_cron[0],
+            hour=_cron[1],
+            day_of_month=_cron[2],
+            month_of_year=_cron[3],
+            day_of_week=_cron[4],
+        ),
+    },
+}
+
+# Email: ở local gửi tới Mailpit (SMTP giả, xem tại http://localhost:8025).
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+EMAIL_TIMEOUT = 10  # giây: SMTP treo thì báo lỗi để task retry, không treo worker
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="TicketDesk <no-reply@ticketdesk.local>")
+# Đường dẫn tuyệt đối trong email (email không biết domain của request).
+SITE_URL = env("SITE_URL", default="http://127.0.0.1:8000")
+
+# Cache: Redis db 1 (tách khỏi broker để xoá cache không đụng hàng đợi task).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default=f"{REDIS_URL}/1"),
+        "KEY_PREFIX": "ticketdesk",
+        "TIMEOUT": 300,
+        # Redis chết: báo lỗi sau 1 giây thay vì treo request (xem stats.invalidate_stats).
+        "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+    }
+}
+STATS_CACHE_TIMEOUT = 300  # giây: thống kê chấp nhận trễ tối đa 5 phút
+
+# Logging có cấu trúc: mỗi dòng là một JSON (config/log_format.py).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": "config.log_format.JsonFormatter"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "json"}},
+    "loggers": {
+        # Log nghiệp vụ của mình: JSON. Log nội bộ của Celery (received / succeeded / retry)
+        # để Celery tự định dạng, worker in ra cùng chỗ.
+        "apps": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+    },
 }

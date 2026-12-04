@@ -1,0 +1,10 @@
+{% autoescape off %}
+Xin chào {{ user.username }},
+
+Bạn vừa được gán xử lý ticket #{{ ticket.pk }} "{{ ticket.title }}"
+Danh mục: {{ ticket.category.name }} · Ưu tiên: {{ ticket.get_priority_display }}
+
+Xem chi tiết: {{ url }}
+
+— TicketDesk
+{% endautoescape %}

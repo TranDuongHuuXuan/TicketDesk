@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from .. import services
 from ..models import Comment
-from ..stats import ticket_statistics
+from ..stats import cached_ticket_statistics
 from .filters import TicketFilter
 from .pagination import TicketPagination
 from .permissions import TicketPermission, is_manager, visible_tickets_for
@@ -186,7 +186,7 @@ class TicketViewSet(viewsets.ModelViewSet):
     def stats(self, request):
         if not is_manager(request.user):
             raise PermissionDenied("Manager permission required.")
-        return Response(ticket_statistics())
+        return Response(cached_ticket_statistics())
 
     @extend_schema(
         tags=["Tickets"],

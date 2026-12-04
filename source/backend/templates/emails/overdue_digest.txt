@@ -1,0 +1,11 @@
+{% autoescape off %}
+Xin chào {{ user.username }},
+
+Ngày {{ date }} có {{ total }} ticket cần xử lý gấp (mới quá 3 ngày, hoặc ưu tiên Cao mà chưa ai nhận):
+{% for row in rows %}{% with t=row.ticket %}
+- #{{ t.pk }} [{{ t.get_priority_display }}] {{ t.title }} ({{ t.created_at|date:"d/m/Y" }}) {{ row.url }}{% endwith %}{% endfor %}
+{% if more > 0 %}
+… và {{ more }} ticket khác.{% endif %}
+
+— TicketDesk
+{% endautoescape %}

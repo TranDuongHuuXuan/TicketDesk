@@ -10,3 +10,6 @@ django-storages[s3]==1.14.6
 boto3>=1.34,<2
 Pillow>=10,<13
 django-debug-toolbar==6.0.0
+celery[redis]==5.7.0
+redis==8.2.0
+openpyxl==3.1.5
