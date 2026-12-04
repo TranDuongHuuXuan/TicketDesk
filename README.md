@@ -48,7 +48,9 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
 | `python manage.py seed_demo` | Tài khoản demo theo vai trò + vài ticket (chạy lại không trùng) |
 | `python manage.py seed_tickets --count 10000 [--clear]` | Nạp nhiều ticket/bình luận bằng `bulk_create` |
 | `python manage.py measure_queries [--explain]` | Đo số query/thời gian trước–sau tối ưu, EXPLAIN ANALYZE |
-| `python manage.py test apps` | Chạy toàn bộ test (cần PostgreSQL đang chạy) |
+| `python -m pytest` | Chạy toàn bộ test (cần PostgreSQL đang chạy; cài trước `pip install -r requirements-dev.txt`) |
+| `python -m pytest --cov --cov-report=term-missing` | Chạy test kèm đo coverage |
+| `ruff check . && ruff format --check . && mypy .` | Kiểm tra lint, format, kiểu |
 
 ## Tài liệu
 
@@ -56,7 +58,9 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
 - Tuần 04: `docs/week-04/` (custom user + JWT, ticket REST API, giao diện Django + HTMX)
 - Tuần 05: `docs/week-05/` (ORM nâng cao + PostgreSQL, báo cáo tối ưu truy vấn)
 - Tuần 06: `docs/week-06/` (REST API với DRF + django-filter, kiểm tra bảo mật, đối chiếu đặc tả, câu hỏi kiểm tra);
-  bộ request Bruno ở `docs/week-06/bruno/` (mở bằng Bruno, chọn môi trường `local`)
+  bộ request Bruno ở `docs/week-06/Minh chứng/` (mở bằng Bruno, chọn môi trường `local`)
+- Tuần 07: `docs/week-07/` (pytest + factory_boy, test từ tiêu chí nghiệm thu, coverage, ruff, mypy,
+  pre-commit, code review, câu hỏi kiểm tra)
 - Báo cáo tuần: `docs/internship/weekly-reports/`
 
 ## File storage (local or MinIO)

@@ -49,9 +49,7 @@ class Command(BaseCommand):
 
             tickets = []
             for i in range(count):
-                status = rng.choices(
-                    Ticket.Status.values, weights=[30, 30, 25, 15]
-                )[0]
+                status = rng.choices(Ticket.Status.values, weights=[30, 30, 25, 15])[0]
                 tickets.append(
                     Ticket(
                         title=f"{SEED_PREFIX} {rng.choice(SUBJECTS)} {rng.choice(PROBLEMS)} #{i}",

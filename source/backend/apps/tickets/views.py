@@ -9,14 +9,23 @@ Quyền xem dữ liệu nằm ở get_queryset(): ticket người dùng không �
 không bao giờ được load, gõ thẳng URL sẽ nhận 404.
 """
 
+from typing import cast
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Count, Prefetch, Q
-from django.http import HttpResponseRedirect
+from django.http import HttpRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
 
 from apps.accounts.models import User
 
@@ -86,11 +95,15 @@ def render_summary(request, ticket_pk, error=None):
 
 
 class TicketQuerysetMixin(LoginRequiredMixin):
+    request: HttpRequest  # stub của mixin không khai báo request
+
     def get_queryset(self):
         return ticket_queryset(self.request.user)
 
 
 class ManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    request: HttpRequest  # stub của mixin không khai báo request
+
     def test_func(self):
         return is_manager(self.request.user)
 
@@ -138,10 +151,14 @@ class TicketDetailView(TicketQuerysetMixin, DetailView):
     context_object_name = "ticket"
 
     def get_queryset(self):
-        return super().get_queryset().prefetch_related(
-            # Thiếu select_related("author") thì mỗi bình luận tốn thêm 1 query.
-            Prefetch("comments", queryset=Comment.objects.select_related("author")),
-            "attachments",
+        return (
+            super()
+            .get_queryset()
+            .prefetch_related(
+                # Thiếu select_related("author") thì mỗi bình luận tốn thêm 1 query.
+                Prefetch("comments", queryset=Comment.objects.select_related("author")),
+                "attachments",
+            )
         )
 
     def get_context_data(self, **kwargs):
@@ -158,7 +175,9 @@ class TicketDetailView(TicketQuerysetMixin, DetailView):
             services.add_comment(self.object, request.user, form.cleaned_data["content"])
             if not is_htmx(request):
                 messages.success(request, "Đã thêm bình luận.")
-                return HttpResponseRedirect(reverse("tickets:detail", kwargs={"pk": self.object.pk}))
+                return HttpResponseRedirect(
+                    reverse("tickets:detail", kwargs={"pk": self.object.pk})
+                )
             self.object = self.get_object()  # đọc lại để có bình luận mới
             form = CommentForm()
         if is_htmx(request):
@@ -169,6 +188,8 @@ class TicketDetailView(TicketQuerysetMixin, DetailView):
 
 
 class TicketCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    request: HttpRequest  # stub của mixin không khai báo request
+    object: Ticket  # có giá trị sau form_valid()
     model = Ticket
     form_class = TicketForm
     template_name = "tickets/ticket_form.html"
@@ -193,7 +214,7 @@ class TicketUpdateView(TicketQuerysetMixin, UserPassesTestMixin, UpdateView):
         return can_edit_ticket(self.request.user, self.get_object())
 
     def get_form_class(self):
-        user = self.request.user
+        user = cast(User, self.request.user)  # LoginRequiredMixin: chắc chắn đã đăng nhập
         if is_manager(user):
             return TicketManagerForm
         if user.role == User.Role.SUPPORT_AGENT:
@@ -244,7 +265,9 @@ class TicketStatusView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Đổi nhanh trạng thái (nhân viên được gán hoặc quản lý)."""
 
     def test_func(self):
-        self.ticket = get_object_or_404(visible_tickets_for(self.request.user), pk=self.kwargs["pk"])
+        self.ticket = get_object_or_404(
+            visible_tickets_for(self.request.user), pk=self.kwargs["pk"]
+        )
         return can_change_status(self.request.user, self.ticket)
 
     def post(self, request, pk):

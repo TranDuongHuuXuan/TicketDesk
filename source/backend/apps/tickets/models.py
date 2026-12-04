@@ -72,9 +72,7 @@ class Ticket(models.Model):
         ]
         constraints = [
             # Enforced by PostgreSQL itself, not only by forms/serializers.
-            models.CheckConstraint(
-                condition=~models.Q(title=""), name="ticket_title_not_empty"
-            ),
+            models.CheckConstraint(condition=~models.Q(title=""), name="ticket_title_not_empty"),
             models.CheckConstraint(
                 condition=models.Q(priority__in=[1, 2, 3]), name="ticket_priority_valid"
             ),

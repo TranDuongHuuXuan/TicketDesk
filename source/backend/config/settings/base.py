@@ -1,6 +1,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+
 import environ
 
 # Settings shared by every environment; dev.py and prod.py import from here.
@@ -34,16 +35,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     "config.apps.ConfigConfig",
-
     "rest_framework",
     "django_filters",
     "storages",
     "drf_spectacular",
     "drf_spectacular_sidecar",
     "rest_framework_simplejwt.token_blacklist",
-
     "apps.accounts.apps.AccountsConfig",
     "apps.tickets.apps.TicketsConfig",
     "apps.comments.apps.CommentsConfig",

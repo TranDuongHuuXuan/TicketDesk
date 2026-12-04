@@ -8,7 +8,7 @@ from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.response import Response
 
 from .. import services
-from ..models import Comment, Ticket
+from ..models import Comment
 from ..stats import ticket_statistics
 from .filters import TicketFilter
 from .pagination import TicketPagination
@@ -38,11 +38,13 @@ class TicketViewSet(viewsets.ModelViewSet):
         Ticket của người khác không có trong queryset nên get_object() trả 404 (chống IDOR),
         và action list cũng không lộ ticket của người khác.
         """
-        return visible_tickets_for(self.request.user).select_related(
-            "category", "created_by", "assignee"
-        ).prefetch_related(
-            Prefetch("comments", queryset=Comment.objects.select_related("author")),
-            "attachments",
+        return (
+            visible_tickets_for(self.request.user)
+            .select_related("category", "created_by", "assignee")
+            .prefetch_related(
+                Prefetch("comments", queryset=Comment.objects.select_related("author")),
+                "attachments",
+            )
         )
 
     def get_serializer_class(self):
@@ -175,7 +177,9 @@ class TicketViewSet(viewsets.ModelViewSet):
     @extend_schema(
         tags=["Tickets"],
         summary="Ticket statistics (manager only)",
-        description="Counts by status, priority, category and assignee, computed with annotate/aggregate.",
+        description=(
+            "Counts by status, priority, category and assignee, computed with annotate/aggregate."
+        ),
         responses={200: OpenApiResponse(description="Statistics object."), 403: OpenApiResponse()},
     )
     @action(detail=False, methods=["get"], url_path="stats")
@@ -199,4 +203,3 @@ class TicketViewSet(viewsets.ModelViewSet):
     )
     def list(self, request, *args, **kwargs):
         return super().list(request, *args, **kwargs)
-

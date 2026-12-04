@@ -241,7 +241,6 @@ class TicketAPITests(TestCase):
         self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(response.data["results"][0]["status"], Ticket.Status.RESOLVED)
 
-
     def test_assign_closed_ticket_returns_409(self):
         # Tuần 6: vi phạm trạng thái nghiệp vụ trả 409 kèm mã lỗi, không còn là 400.
         self.ticket.status = Ticket.Status.CLOSED

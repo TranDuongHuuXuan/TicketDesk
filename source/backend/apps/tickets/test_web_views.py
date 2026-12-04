@@ -19,7 +19,10 @@ class WebViewTests(TestCase):
             title="Máy in hỏng", description="d", category=cls.category, created_by=cls.customer
         )
         cls.other_ticket = Ticket.objects.create(
-            title="Ticket của người khác", description="d", category=cls.category, created_by=cls.other
+            title="Ticket của người khác",
+            description="d",
+            category=cls.category,
+            created_by=cls.other,
         )
 
     def test_anonymous_is_redirected_to_login(self):
@@ -47,7 +50,12 @@ class WebViewTests(TestCase):
         self.client.force_login(self.customer)
         response = self.client.post(
             reverse("tickets:create"),
-            {"title": "Không vào được VPN", "description": "Lỗi 809", "category": self.category.pk, "priority": 2},
+            {
+                "title": "Không vào được VPN",
+                "description": "Lỗi 809",
+                "category": self.category.pk,
+                "priority": 2,
+            },
         )
         ticket = Ticket.objects.get(title="Không vào được VPN")
         self.assertRedirects(response, reverse("tickets:detail", kwargs={"pk": ticket.pk}))
@@ -71,8 +79,13 @@ class WebViewTests(TestCase):
         self.client.force_login(self.customer)
         self.client.post(
             reverse("tickets:update", kwargs={"pk": self.ticket.pk}),
-            {"title": "Máy in hỏng nặng", "description": "d", "category": self.category.pk,
-             "priority": 3, "status": Ticket.Status.CLOSED},
+            {
+                "title": "Máy in hỏng nặng",
+                "description": "d",
+                "category": self.category.pk,
+                "priority": 3,
+                "status": Ticket.Status.CLOSED,
+            },
         )
         self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.title, "Máy in hỏng nặng")
@@ -88,7 +101,9 @@ class WebViewTests(TestCase):
 
     def test_manager_assigns_ticket_and_status_moves_to_in_progress(self):
         self.client.force_login(self.manager)
-        self.client.post(reverse("tickets:assign", kwargs={"pk": self.ticket.pk}), {"assignee": self.agent.pk})
+        self.client.post(
+            reverse("tickets:assign", kwargs={"pk": self.ticket.pk}), {"assignee": self.agent.pk}
+        )
         self.ticket.refresh_from_db()
         self.assertEqual(self.ticket.assignee, self.agent)
         self.assertEqual(self.ticket.status, Ticket.Status.IN_PROGRESS)
@@ -125,8 +140,11 @@ class WebViewTests(TestCase):
     def test_list_page_query_count_does_not_grow_with_rows(self):
         for i in range(15):
             Ticket.objects.create(
-                title=f"Ticket số {i}", description="d", category=self.category,
-                created_by=self.customer, assignee=self.agent,
+                title=f"Ticket số {i}",
+                description="d",
+                category=self.category,
+                created_by=self.customer,
+                assignee=self.agent,
             )
         self.client.force_login(self.manager)
         # session + user + count + page rows = constant, independent of the number of tickets.
@@ -143,12 +161,17 @@ class HtmxTests(TestCase):
     def setUpTestData(cls):
         cls.customer = User.objects.create_user("customer", password="x", role=User.Role.REQUESTER)
         cls.agent = User.objects.create_user("agent", password="x", role=User.Role.SUPPORT_AGENT)
-        cls.other_agent = User.objects.create_user("agent2", password="x", role=User.Role.SUPPORT_AGENT)
+        cls.other_agent = User.objects.create_user(
+            "agent2", password="x", role=User.Role.SUPPORT_AGENT
+        )
         cls.manager = User.objects.create_user("manager", password="x", role=User.Role.MANAGER)
         category = Category.objects.create(name="HTMX test")
         cls.ticket = Ticket.objects.create(
-            title="Wifi chập chờn", description="d", category=category,
-            created_by=cls.customer, assignee=cls.agent,
+            title="Wifi chập chờn",
+            description="d",
+            category=category,
+            created_by=cls.customer,
+            assignee=cls.agent,
         )
 
     def test_full_page_includes_htmx_script(self):
@@ -175,7 +198,8 @@ class HtmxTests(TestCase):
         self.client.force_login(self.agent)
         response = self.client.post(
             reverse("tickets:status", kwargs={"pk": self.ticket.pk}),
-            {"status": Ticket.Status.RESOLVED}, **self.htmx,
+            {"status": Ticket.Status.RESOLVED},
+            **self.htmx,
         )
         self.assertTemplateUsed(response, "tickets/_ticket_summary.html")
         self.ticket.refresh_from_db()
@@ -185,7 +209,8 @@ class HtmxTests(TestCase):
         self.client.force_login(self.other_agent)
         response = self.client.post(
             reverse("tickets:status", kwargs={"pk": self.ticket.pk}),
-            {"status": Ticket.Status.CLOSED}, **self.htmx,
+            {"status": Ticket.Status.CLOSED},
+            **self.htmx,
         )
         self.assertEqual(response.status_code, 404)  # ticket không thuộc phạm vi agent2
 
@@ -193,7 +218,8 @@ class HtmxTests(TestCase):
         self.client.force_login(self.customer)
         response = self.client.post(
             reverse("tickets:status", kwargs={"pk": self.ticket.pk}),
-            {"status": Ticket.Status.CLOSED}, **self.htmx,
+            {"status": Ticket.Status.CLOSED},
+            **self.htmx,
         )
         self.assertEqual(response.status_code, 403)
 
@@ -203,7 +229,8 @@ class HtmxTests(TestCase):
         self.client.force_login(self.manager)
         response = self.client.post(
             reverse("tickets:assign", kwargs={"pk": self.ticket.pk}),
-            {"assignee": self.other_agent.pk}, **self.htmx,
+            {"assignee": self.other_agent.pk},
+            **self.htmx,
         )
         self.assertContains(response, "Ticket đã đóng, không thể gán.")
         self.ticket.refresh_from_db()

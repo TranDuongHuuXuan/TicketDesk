@@ -11,7 +11,7 @@ Tuần này hoàn thiện những phần giáo trình yêu cầu mà còn thiế
 | Lọc danh sách | Viết tay trong `get_queryset` | **django-filter** (`TicketFilter`), giá trị sai trả 400 theo từng trường |
 | CRUD cho mọi thực thể | Chỉ Ticket, Attachment | Thêm **Category** (`/api/categories/`) và **Comment** (`/api/tickets/{id}/comments/`) |
 | Custom action | `assign`, `status` | Thêm **`close`**; gán / đóng ticket đã đóng trả **409** `ticket_closed` |
-| Tài liệu API | Swagger UI | Swagger sạch cảnh báo + **bộ request Bruno** (`docs/week-06/bruno/`) |
+| Tài liệu API | Swagger UI | Swagger sạch cảnh báo + **bộ request Bruno** (`docs/week-06/Minh chứng/`) |
 | Kiểm tra bảo mật | Một vài test | 9 test riêng: IDOR, thiếu token, token sai, dữ liệu sai (xem `02_KIEM_TRA_BAO_MAT.md`) |
 
 ## 1. Cấu hình
@@ -133,7 +133,7 @@ def close(self, request, pk=None):
 - Swagger UI: `http://127.0.0.1:8000/api/docs/` — bấm **Authorize**, dán access token. Schema sinh bằng
   drf-spectacular, `manage.py spectacular --validate` không còn cảnh báo (đã thêm type hint cho các trường
   `SerializerMethodField` và `swagger_fake_view` cho view lồng theo ticket).
-- Bruno: mở thư mục `docs/week-06/bruno/` bằng Bruno, chọn môi trường **local**, chạy lần lượt:
+- Bruno: mở thư mục `docs/week-06/Minh chứng/` bằng Bruno, chọn môi trường **local**, chạy lần lượt:
 
 | Thư mục | Nội dung |
 |---|---|
@@ -160,4 +160,4 @@ Mỗi request có khối `tests` tự kiểm tra mã trạng thái. Tài khoản
 | `config/settings/base.py`, `requirements.txt` | `django_filters`, `DEFAULT_FILTER_BACKENDS` |
 | `apps/tickets/test_week06_api.py` | Mới: 25 test |
 | `apps/tickets/test_ticket_api.py` | Gán ticket đã đóng: kỳ vọng 409 thay vì 400 |
-| `docs/week-06/bruno/` | Mới: 40 request Bruno |
+| `docs/week-06/Minh chứng/` | Mới: 40 request Bruno |

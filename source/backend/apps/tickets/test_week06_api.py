@@ -63,7 +63,9 @@ class Week06APITestCase(TestCase):
             created_at=timezone.now() - timedelta(days=10)
         )
         Comment.objects.create(ticket=cls.ticket, author=cls.requester, content="Em gửi ảnh lỗi.")
-        Comment.objects.create(ticket=cls.other_ticket, author=cls.other_requester, content="Bí mật.")
+        Comment.objects.create(
+            ticket=cls.other_ticket, author=cls.other_requester, content="Bí mật."
+        )
 
     def setUp(self):
         self.client = APIClient()
@@ -144,7 +146,9 @@ class CategoryAPITests(Week06APITestCase):
 
     def test_only_manager_can_create_update_delete(self):
         requester = self.as_user(self.requester)
-        self.assertEqual(requester.post(reverse("category-list"), {"name": "Máy chiếu"}).status_code, 403)
+        self.assertEqual(
+            requester.post(reverse("category-list"), {"name": "Máy chiếu"}).status_code, 403
+        )
         detail = reverse("category-detail", kwargs={"pk": self.empty_category.pk})
         self.assertEqual(requester.patch(detail, {"name": "Đổi"}).status_code, 403)
         self.assertEqual(requester.delete(detail).status_code, 403)
@@ -158,7 +162,9 @@ class CategoryAPITests(Week06APITestCase):
 
     def test_category_validation(self):
         manager = self.as_user(self.manager)
-        self.assertEqual(manager.post(reverse("category-list"), {"name": "phần CỨNG"}).status_code, 400)
+        self.assertEqual(
+            manager.post(reverse("category-list"), {"name": "phần CỨNG"}).status_code, 400
+        )
         self.assertEqual(manager.post(reverse("category-list"), {"name": " "}).status_code, 400)
         self.assertEqual(manager.post(reverse("category-list"), {}).status_code, 400)
 
@@ -180,7 +186,9 @@ class CommentAPITests(Week06APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row["content"] for row in response.data["results"]], ["Em gửi ảnh lỗi."])
 
-        created = self.as_user(self.agent).post(self.url(self.ticket), {"content": " Đã thay hộp mực. "})
+        created = self.as_user(self.agent).post(
+            self.url(self.ticket), {"content": " Đã thay hộp mực. "}
+        )
         self.assertEqual(created.status_code, 201)
         self.assertEqual(created.data["content"], "Đã thay hộp mực.")
         self.assertEqual(created.data["author"]["username"], "agent01")
@@ -221,7 +229,9 @@ class CloseActionTests(Week06APITestCase):
         self.assertEqual(self.ticket.status, Ticket.Status.IN_PROGRESS)
 
     def test_manager_can_close_any_ticket(self):
-        self.assertEqual(self.as_user(self.manager).post(self.url(self.other_ticket)).status_code, 200)
+        self.assertEqual(
+            self.as_user(self.manager).post(self.url(self.other_ticket)).status_code, 200
+        )
 
 
 class SecurityCheckTests(Week06APITestCase):
@@ -232,7 +242,11 @@ class SecurityCheckTests(Week06APITestCase):
         pk = ticket.pk
         return [
             ("get", reverse("ticket-list"), None),
-            ("post", reverse("ticket-list"), {"title": "Thử tạo", "description": "x", "category": 1}),
+            (
+                "post",
+                reverse("ticket-list"),
+                {"title": "Thử tạo", "description": "x", "category": 1},
+            ),
             ("get", reverse("ticket-detail", kwargs={"pk": pk}), None),
             ("patch", reverse("ticket-detail", kwargs={"pk": pk}), {"title": "Sửa tiêu đề"}),
             ("delete", reverse("ticket-detail", kwargs={"pk": pk}), None),
@@ -248,7 +262,11 @@ class SecurityCheckTests(Week06APITestCase):
         ]
 
     def call(self, method, url, body):
-        return getattr(self.client, method)(url, body, format="json") if body else getattr(self.client, method)(url)
+        return (
+            getattr(self.client, method)(url, body, format="json")
+            if body
+            else getattr(self.client, method)(url)
+        )
 
     def test_missing_token_returns_401_everywhere(self):
         for method, url, body in self.protected_requests(self.ticket):
@@ -264,7 +282,9 @@ class SecurityCheckTests(Week06APITestCase):
 
     def test_real_jwt_flow_and_refresh_token_cannot_be_used_as_access(self):
         login = self.client.post(
-            reverse("token_obtain_pair"), {"username": "khach01", "password": PASSWORD}, format="json"
+            reverse("token_obtain_pair"),
+            {"username": "khach01", "password": PASSWORD},
+            format="json",
         )
         self.assertEqual(login.status_code, 200)
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login.data['access']}")
@@ -277,10 +297,16 @@ class SecurityCheckTests(Week06APITestCase):
         """Khách khach01 đổi id trong URL sang ticket của khach02: mọi endpoint trả 404."""
         self.as_user(self.requester)
         for method, url, body in self.protected_requests(self.other_ticket):
-            if "/api/tickets/" not in url or url.rstrip("/").endswith("/api/tickets") or "stats" in url:
+            if (
+                "/api/tickets/" not in url
+                or url.rstrip("/").endswith("/api/tickets")
+                or "stats" in url
+            ):
                 continue  # chỉ xét endpoint gắn với một ticket cụ thể
             response = self.call(method, url, body)
-            self.assertEqual(response.status_code, 404, f"{method.upper()} {url} -> {response.status_code}")
+            self.assertEqual(
+                response.status_code, 404, f"{method.upper()} {url} -> {response.status_code}"
+            )
         self.other_ticket.refresh_from_db()
         self.assertEqual(self.other_ticket.title, "Không đăng nhập được email")
         self.assertEqual(self.other_ticket.comments.count(), 1)
@@ -295,7 +321,8 @@ class SecurityCheckTests(Week06APITestCase):
             self.assertEqual(self.client.get(url).status_code, 404, url)
         self.assertEqual(
             self.client.patch(
-                reverse("ticket-status", kwargs={"pk": self.other_ticket.pk}), {"status": "RESOLVED"}
+                reverse("ticket-status", kwargs={"pk": self.other_ticket.pk}),
+                {"status": "RESOLVED"},
             ).status_code,
             404,
         )
@@ -313,13 +340,30 @@ class SecurityCheckTests(Week06APITestCase):
         api = self.as_user(self.requester)
         cases = [
             ({"title": "Ngắn", "description": "Mô tả", "category": self.hardware.pk}, "title"),
-            ({"title": "Tiêu đề hợp lệ", "description": "   ", "category": self.hardware.pk}, "description"),
+            (
+                {"title": "Tiêu đề hợp lệ", "description": "   ", "category": self.hardware.pk},
+                "description",
+            ),
             ({"title": "Tiêu đề hợp lệ", "description": "Mô tả", "category": 99999}, "category"),
             ({"title": "Tiêu đề hợp lệ", "description": "Mô tả"}, "category"),
-            ({"title": "Tiêu đề hợp lệ", "description": "Mô tả", "category": self.hardware.pk,
-              "status": "CLOSED"}, "status"),
-            ({"title": "Tiêu đề hợp lệ", "description": "Mô tả", "category": self.hardware.pk,
-              "created_by": self.manager.pk}, "created_by"),
+            (
+                {
+                    "title": "Tiêu đề hợp lệ",
+                    "description": "Mô tả",
+                    "category": self.hardware.pk,
+                    "status": "CLOSED",
+                },
+                "status",
+            ),
+            (
+                {
+                    "title": "Tiêu đề hợp lệ",
+                    "description": "Mô tả",
+                    "category": self.hardware.pk,
+                    "created_by": self.manager.pk,
+                },
+                "created_by",
+            ),
         ]
         before = Ticket.objects.count()
         for body, field in cases:
@@ -331,14 +375,19 @@ class SecurityCheckTests(Week06APITestCase):
     def test_malformed_json_returns_400(self):
         api = self.as_user(self.requester)
         response = api.generic(
-            "POST", reverse("ticket-list"), '{"title": "thiếu ngoặc"', content_type="application/json"
+            "POST",
+            reverse("ticket-list"),
+            '{"title": "thiếu ngoặc"',
+            content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
 
     def test_agent_cannot_escalate_fields_or_assign(self):
         api = self.as_user(self.agent)
         response = api.patch(
-            reverse("ticket-detail", kwargs={"pk": self.ticket.pk}), {"title": "Agent sửa"}, format="json"
+            reverse("ticket-detail", kwargs={"pk": self.ticket.pk}),
+            {"title": "Agent sửa"},
+            format="json",
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(

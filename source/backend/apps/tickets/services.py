@@ -5,6 +5,7 @@ so the locking and validation rules live in one place.
 """
 
 import logging
+from functools import partial
 
 from django.db import transaction
 
@@ -91,4 +92,4 @@ def delete_ticket(ticket: Ticket) -> None:
     with transaction.atomic():
         ticket.delete()
         for storage, name in stored_files:
-            transaction.on_commit(lambda s=storage, n=name: _delete_stored_file(s, n))
+            transaction.on_commit(partial(_delete_stored_file, storage, name))

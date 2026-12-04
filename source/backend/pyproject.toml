@@ -1,0 +1,67 @@
+# Cấu hình công cụ chất lượng code (tuần 7): pytest, coverage, ruff, mypy.
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "tests.py"]
+addopts = "-q --reuse-db"
+testpaths = ["apps"]
+
+[tool.coverage.run]
+source = ["apps"]
+branch = true
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/test_*.py",
+    "*/tests.py",
+    "*/management/commands/*",  # lệnh seed dữ liệu demo, không phải nghiệp vụ
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["venv", "*/migrations/*"]
+
+[tool.ruff.lint]
+# E/F: lỗi cơ bản · I: thứ tự import · B: bug hay gặp · UP: cú pháp Python mới
+# DJ: quy ước Django · S: bảo mật cơ bản (bỏ qua trong test)
+select = ["E", "F", "I", "B", "UP", "DJ", "S"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# Test được phép dùng assert và mật khẩu cố định.
+"**/tests/*" = ["S101", "S105", "S106"]
+"**/test_*.py" = ["S101", "S105", "S106"]
+"**/tests.py" = ["S101", "S105", "S106"]
+"**/conftest.py" = ["S101", "S105", "S106"]
+# Lệnh sinh dữ liệu demo: random chỉ để tạo dữ liệu giả, không dùng cho bảo mật.
+"**/management/commands/*" = ["S311"]
+# Lệnh đo N+1 cố ý đọc thuộc tính (biểu thức "vô dụng") để kích hoạt query.
+"apps/tickets/management/commands/measure_queries.py" = ["B018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+# Test dùng APIClient / resp.data / thuộc tính tạo trong setUpTestData mà stub không mô tả
+# được → hàng trăm lỗi giả. Test được ruff kiểm tra và tự chứng minh bằng việc chạy xanh.
+exclude = [
+    'venv/',
+    'migrations/',
+    '(^|/)tests/',
+    '(^|/)tests\.py$',
+    '(^|/)test_[^/]*\.py$',
+    '(^|/)conftest\.py$',
+]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
