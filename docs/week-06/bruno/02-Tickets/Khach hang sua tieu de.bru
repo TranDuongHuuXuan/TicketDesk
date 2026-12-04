@@ -1,0 +1,27 @@
+meta {
+  name: Khach hang sua tieu de
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/tickets/{{ticketId}}/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Máy in tầng 3 kẹt giấy"
+  }
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

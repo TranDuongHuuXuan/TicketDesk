@@ -1,0 +1,25 @@
+meta {
+  name: Khach hang dong ticket bi 403
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/tickets/{{ticketId}}/close/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 403", function() {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  Chạy sau khi 02-Tickets/Tao ticket để có ticketId còn mở; khách hàng không có quyền đóng.
+}

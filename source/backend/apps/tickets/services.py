@@ -52,6 +52,17 @@ def assign_ticket(ticket_id: int, agent: User) -> Ticket:
 
 
 @transaction.atomic
+def close_ticket(ticket_id: int) -> Ticket:
+    """Đóng ticket. Ticket đã đóng thì báo lỗi thay vì lặng lẽ không làm gì."""
+    ticket = Ticket.objects.select_for_update().get(pk=ticket_id)
+    if ticket.status == Ticket.Status.CLOSED:
+        raise TicketClosedError("Ticket đã đóng.")
+    ticket.status = Ticket.Status.CLOSED
+    ticket.save(update_fields=["status", "updated_at"])
+    return ticket
+
+
+@transaction.atomic
 def change_status(ticket_id: int, new_status: str) -> Ticket:
     ticket = Ticket.objects.select_for_update().get(pk=ticket_id)
     ticket.status = new_status

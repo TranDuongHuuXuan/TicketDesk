@@ -1,0 +1,24 @@
+meta {
+  name: Sai mat khau
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/auth/login/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "sai-mat-khau"
+  }
+}
+
+tests {
+  test("HTTP 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

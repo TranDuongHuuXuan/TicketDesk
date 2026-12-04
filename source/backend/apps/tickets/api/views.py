@@ -36,6 +36,7 @@ def _delete_stored_attachment(storage, name):
 
 class TicketAttachmentListCreateView(generics.GenericAPIView):
     permission_classes = (IsAuthenticated,)
+    queryset = Attachment.objects.none()  # chỉ để drf-spectacular biết model; dữ liệu lọc trong get()
     parser_classes = (MultiPartParser, FormParser)
 
     def get_ticket(self):

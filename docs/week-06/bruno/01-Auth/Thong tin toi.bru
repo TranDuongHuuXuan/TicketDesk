@@ -1,0 +1,24 @@
+meta {
+  name: Thong tin toi
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/auth/me/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("đúng tài khoản", function() {
+    expect(res.body.username).to.equal(bru.getEnvVar("username"));
+  });
+}

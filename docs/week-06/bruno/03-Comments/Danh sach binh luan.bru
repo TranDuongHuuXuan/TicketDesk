@@ -1,0 +1,21 @@
+meta {
+  name: Danh sach binh luan
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/tickets/{{ticketId}}/comments/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

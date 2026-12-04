@@ -1,0 +1,24 @@
+meta {
+  name: Dong lan nua bi 409
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/tickets/{{ticketId}}/close/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+tests {
+  test("HTTP 409", function() {
+    expect(res.status).to.equal(409);
+  });
+  test("mã lỗi ticket_closed", function() {
+    expect(res.body.code).to.equal("ticket_closed");
+  });
+}

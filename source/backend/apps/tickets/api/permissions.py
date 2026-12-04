@@ -45,7 +45,7 @@ class TicketPermission(BasePermission):
             }
         if user.role == User.Role.SUPPORT_AGENT:
             return obj.assignee_id == user.id and view.action in {
-                "retrieve", "update", "partial_update", "status"
+                "retrieve", "update", "partial_update", "status", "close"
             }
         return False
 

@@ -1,0 +1,27 @@
+meta {
+  name: Quan ly tao danh muc
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/categories/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+body:json {
+  {
+    "name": "Máy chiếu"
+  }
+}
+
+tests {
+  test("HTTP 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}

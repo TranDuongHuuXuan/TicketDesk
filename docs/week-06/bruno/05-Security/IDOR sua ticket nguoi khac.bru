@@ -1,0 +1,27 @@
+meta {
+  name: IDOR sua ticket nguoi khac
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/tickets/{{otherTicketId}}/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Bị sửa trộm"
+  }
+}
+
+tests {
+  test("HTTP 404", function() {
+    expect(res.status).to.equal(404);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: IDOR xoa ticket nguoi khac
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/tickets/{{otherTicketId}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 404", function() {
+    expect(res.status).to.equal(404);
+  });
+}

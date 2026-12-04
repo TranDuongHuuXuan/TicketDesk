@@ -1,0 +1,29 @@
+meta {
+  name: Danh muc khong ton tai
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/tickets/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Tiêu đề hợp lệ",
+    "description": "x",
+    "category": 99999
+  }
+}
+
+tests {
+  test("HTTP 400", function() {
+    expect(res.status).to.equal(400);
+  });
+}

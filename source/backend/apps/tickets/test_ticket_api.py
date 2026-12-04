@@ -242,7 +242,8 @@ class TicketAPITests(TestCase):
         self.assertEqual(response.data["results"][0]["status"], Ticket.Status.RESOLVED)
 
 
-    def test_assign_closed_ticket_returns_400(self):
+    def test_assign_closed_ticket_returns_409(self):
+        # Tuần 6: vi phạm trạng thái nghiệp vụ trả 409 kèm mã lỗi, không còn là 400.
         self.ticket.status = Ticket.Status.CLOSED
         self.ticket.save()
         self.client.force_authenticate(self.manager)
@@ -251,7 +252,10 @@ class TicketAPITests(TestCase):
             {"assignee": self.other_agent.pk},
             format="json",
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.data["code"], "ticket_closed")
+        self.ticket.refresh_from_db()
+        self.assertEqual(self.ticket.assignee, self.agent)
 
     def test_stats_endpoint_is_manager_only(self):
         self.client.force_authenticate(self.requester)

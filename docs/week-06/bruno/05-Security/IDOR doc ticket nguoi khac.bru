@@ -1,0 +1,25 @@
+meta {
+  name: IDOR doc ticket nguoi khac
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tickets/{{otherTicketId}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 404", function() {
+    expect(res.status).to.equal(404);
+  });
+}
+
+docs {
+  customer1 đổi id trong URL sang ticket của customer2 → 404 (không phải 403, để không lộ ticket có tồn tại).
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Dong ticket
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/tickets/{{ticketId}}/close/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("đã đóng", function() {
+    expect(res.body.status).to.equal("CLOSED");
+  });
+}

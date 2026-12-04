@@ -55,6 +55,8 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
 - Tuần 02–03: `docs/` (yêu cầu, user story, thiết kế database, đặc tả API)
 - Tuần 04: `docs/week-04/` (custom user + JWT, ticket REST API, giao diện Django + HTMX)
 - Tuần 05: `docs/week-05/` (ORM nâng cao + PostgreSQL, báo cáo tối ưu truy vấn)
+- Tuần 06: `docs/week-06/` (REST API với DRF + django-filter, kiểm tra bảo mật, đối chiếu đặc tả, câu hỏi kiểm tra);
+  bộ request Bruno ở `docs/week-06/bruno/` (mở bằng Bruno, chọn môi trường `local`)
 - Báo cáo tuần: `docs/internship/weekly-reports/`
 
 ## File storage (local or MinIO)

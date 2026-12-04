@@ -1,4 +1,5 @@
 from django.db.models import Prefetch
+from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from .. import services
 from ..models import Comment, Ticket
 from ..stats import ticket_statistics
+from .filters import TicketFilter
 from .pagination import TicketPagination
 from .permissions import TicketPermission, is_manager, visible_tickets_for
 from .ticket_serializers import (
@@ -23,60 +25,25 @@ from .ticket_serializers import (
 class TicketViewSet(viewsets.ModelViewSet):
     permission_classes = (TicketPermission,)
     pagination_class = TicketPagination
-    filter_backends = (SearchFilter, OrderingFilter)
+    # Tuần 6: lọc bằng django-filter (TicketFilter), tìm kiếm và sắp xếp bằng backend của DRF.
+    filter_backends = (DjangoFilterBackend, SearchFilter, OrderingFilter)
+    filterset_class = TicketFilter
     search_fields = ("title", "description", "category__name")
     ordering_fields = ("created_at", "updated_at", "priority")
     ordering = ("-created_at",)
 
     def get_queryset(self):
-        queryset = visible_tickets_for(self.request.user).select_related(
+        """Lớp bảo vệ thứ nhất: chỉ ticket người dùng được thấy.
+
+        Ticket của người khác không có trong queryset nên get_object() trả 404 (chống IDOR),
+        và action list cũng không lộ ticket của người khác.
+        """
+        return visible_tickets_for(self.request.user).select_related(
             "category", "created_by", "assignee"
         ).prefetch_related(
             Prefetch("comments", queryset=Comment.objects.select_related("author")),
             "attachments",
         )
-        if self.action != "list":
-            return queryset
-
-        params = self.request.query_params
-
-        if "status" in params:
-            value = params["status"].strip().replace("-", "_").upper()
-            valid_statuses = {choice for choice, _label in Ticket.Status.choices}
-            if value not in valid_statuses:
-                raise ValidationError({"status": "Unsupported ticket status."})
-            queryset = queryset.filter(status=value)
-
-        if "priority" in params:
-            raw_priority = params["priority"].strip().upper()
-            priority_names = {label.upper(): value for value, label in Ticket.Priority.choices}
-            if raw_priority in priority_names:
-                priority = priority_names[raw_priority]
-            else:
-                try:
-                    priority = int(raw_priority)
-                except ValueError as exc:
-                    raise ValidationError(
-                        {"priority": "Priority must be 1, 2, or 3."}
-                    ) from exc
-            valid_priorities = {value for value, _label in Ticket.Priority.choices}
-            if priority not in valid_priorities:
-                raise ValidationError({"priority": "Priority must be 1, 2, or 3."})
-            queryset = queryset.filter(priority=priority)
-
-        for parameter, field in (
-            ("category", "category_id"),
-            ("assignee", "assignee_id"),
-            ("created_by", "created_by_id"),
-        ):
-            if parameter in params:
-                try:
-                    identifier = int(params[parameter])
-                except ValueError as exc:
-                    raise ValidationError({parameter: "A numeric ID is required."}) from exc
-                queryset = queryset.filter(**{field: identifier})
-
-        return queryset
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -88,6 +55,12 @@ class TicketViewSet(viewsets.ModelViewSet):
         if self.action == "status":
             return TicketStatusSerializer
         return TicketReadSerializer
+
+    @staticmethod
+    def _conflict(exc):
+        return Response(
+            {"detail": str(exc), "code": "ticket_closed"}, status=status.HTTP_409_CONFLICT
+        )
 
     @extend_schema(
         tags=["Tickets"],
@@ -133,9 +106,10 @@ class TicketViewSet(viewsets.ModelViewSet):
         request=TicketAssignSerializer,
         responses={
             200: TicketReadSerializer,
-            400: OpenApiResponse(description="The assignee must be a support agent."),
+            400: OpenApiResponse(description="The assignee must be an active support agent."),
             403: OpenApiResponse(description="Manager permission required."),
             404: OpenApiResponse(description="Ticket not found."),
+            409: OpenApiResponse(description="Ticket is closed (code: ticket_closed)."),
         },
     )
     @action(detail=True, methods=["patch"], url_path="assign")
@@ -145,8 +119,31 @@ class TicketViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         try:
             ticket = services.assign_ticket(ticket.pk, serializer.validated_data["assignee"])
+        except services.TicketClosedError as exc:
+            return self._conflict(exc)
         except services.TicketServiceError as exc:
-            raise ValidationError({"detail": str(exc)}) from exc
+            raise ValidationError({"assignee": [str(exc)]}) from exc
+        return Response(self._read(ticket.pk))
+
+    @extend_schema(
+        tags=["Tickets"],
+        summary="Close a ticket",
+        description="Manager, or the support agent assigned to the ticket.",
+        request=None,
+        responses={
+            200: TicketReadSerializer,
+            403: OpenApiResponse(description="Only an assigned agent or manager may close."),
+            404: OpenApiResponse(description="Ticket not found."),
+            409: OpenApiResponse(description="Ticket is already closed (code: ticket_closed)."),
+        },
+    )
+    @action(detail=True, methods=["post"], url_path="close")
+    def close(self, request, pk=None):
+        ticket = self.get_object()
+        try:
+            ticket = services.close_ticket(ticket.pk)
+        except services.TicketClosedError as exc:
+            return self._conflict(exc)
         return Response(self._read(ticket.pk))
 
     @extend_schema(
@@ -190,26 +187,13 @@ class TicketViewSet(viewsets.ModelViewSet):
     @extend_schema(
         tags=["Tickets"],
         summary="List tickets visible to the current user",
+        description=(
+            "Requester: own tickets. Support agent: assigned tickets. Manager/Admin: all. "
+            "Filters (status, priority, category, assignee, created_by, unassigned, "
+            "created_after, created_before) come from django-filter; invalid values return 400."
+        ),
         parameters=[
-            OpenApiParameter("status", str, description="NEW, IN_PROGRESS, RESOLVED, or CLOSED."),
-            OpenApiParameter(
-                "priority",
-                str,
-                description="Priority 1, 2, or 3 (also LOW/MEDIUM/HIGH).",
-            ),
-            OpenApiParameter("category", int, description="Filter by category ID."),
-            OpenApiParameter("assignee", int, description="Filter by assignee user ID."),
-            OpenApiParameter("created_by", int, description="Filter by creator user ID."),
-            OpenApiParameter(
-                "search", str, description="Search title, description, or category name."
-            ),
-            OpenApiParameter(
-                "ordering",
-                str,
-                description="created_at, updated_at, or priority; prefix - for descending.",
-            ),
-            OpenApiParameter("page", int),
-            OpenApiParameter("page_size", int, description="Maximum 100."),
+            OpenApiParameter("page_size", int, description="Default 10, maximum 100."),
         ],
         responses={200: TicketReadSerializer(many=True)},
     )

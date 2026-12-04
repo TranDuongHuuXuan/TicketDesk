@@ -1,0 +1,32 @@
+meta {
+  name: Tieu de qua ngan
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/tickets/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "abc",
+    "description": "x",
+    "category": "{{categoryId}}"
+  }
+}
+
+tests {
+  test("HTTP 400", function() {
+    expect(res.status).to.equal(400);
+  });
+  test("báo lỗi ở trường title", function() {
+    expect(res.body).to.have.property("title");
+  });
+}

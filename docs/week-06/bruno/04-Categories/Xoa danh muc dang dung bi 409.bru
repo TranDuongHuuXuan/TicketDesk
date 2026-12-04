@@ -1,0 +1,21 @@
+meta {
+  name: Xoa danh muc dang dung bi 409
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/categories/{{categoryId}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+tests {
+  test("HTTP 409", function() {
+    expect(res.status).to.equal(409);
+  });
+}

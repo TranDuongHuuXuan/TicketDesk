@@ -5,6 +5,21 @@ from apps.accounts.models import User
 from ..models import Attachment, Category, Comment, Ticket
 
 
+def validate_ticket_title(value: str) -> str:
+    """Cùng quy tắc với form web (TicketForm.clean_title)."""
+    value = value.strip()
+    if len(value) < 5:
+        raise serializers.ValidationError("Tiêu đề tối thiểu 5 ký tự.")
+    return value
+
+
+def validate_ticket_description(value: str) -> str:
+    value = value.strip()
+    if not value:
+        raise serializers.ValidationError("Mô tả không được để trống.")
+    return value
+
+
 class CategoryRelatedField(serializers.PrimaryKeyRelatedField):
     """Accept a category ID and return a compact category object in responses."""
 
@@ -40,13 +55,13 @@ class TicketAttachmentSummarySerializer(serializers.ModelSerializer):
         model = Attachment
         fields = ("id", "original_name", "file_type", "file_size", "file_url", "created_at")
 
-    def get_original_name(self, attachment):
+    def get_original_name(self, attachment) -> str:
         return attachment.file.name.rsplit("/", 1)[-1]
 
-    def get_file_size(self, attachment):
+    def get_file_size(self, attachment) -> int:
         return attachment.file.size
 
-    def get_file_url(self, attachment):
+    def get_file_url(self, attachment) -> str:
         return attachment.file.url
 
 
@@ -82,6 +97,12 @@ class TicketCreateSerializer(serializers.ModelSerializer):
         model = Ticket
         fields = ("title", "description", "category")
 
+    def validate_title(self, value):
+        return validate_ticket_title(value)
+
+    def validate_description(self, value):
+        return validate_ticket_description(value)
+
     def validate(self, attrs):
         unexpected = set(self.initial_data.keys()) - {"title", "description", "category"}
         if unexpected:
@@ -96,6 +117,12 @@ class TicketCreateSerializer(serializers.ModelSerializer):
 
 class TicketUpdateSerializer(serializers.ModelSerializer):
     category = CategoryRelatedField(queryset=Category.objects.all(), required=False)
+
+    def validate_title(self, value):
+        return validate_ticket_title(value)
+
+    def validate_description(self, value):
+        return validate_ticket_description(value)
 
     class Meta:
         model = Ticket
@@ -159,3 +186,42 @@ class TicketAssignSerializer(serializers.Serializer):
 class TicketStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Ticket.Status.choices)
 
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    ticket_count = serializers.IntegerField(read_only=True, required=False)
+
+    class Meta:
+        model = Category
+        fields = ("id", "name", "ticket_count")
+        read_only_fields = ("id", "ticket_count")
+
+    def validate_name(self, value):
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError("Tên danh mục tối thiểu 2 ký tự.")
+        duplicate = Category.objects.filter(name__iexact=value)
+        if self.instance is not None:
+            duplicate = duplicate.exclude(pk=self.instance.pk)
+        if duplicate.exists():
+            raise serializers.ValidationError("Tên danh mục đã tồn tại.")
+        return value
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    """Bình luận công khai. Người viết và ticket lấy từ request/URL, client không gửi được."""
+
+    author = UserSummarySerializer(read_only=True)
+
+    class Meta:
+        model = Comment
+        fields = ("id", "ticket", "author", "content", "created_at")
+        read_only_fields = ("id", "ticket", "author", "created_at")
+
+    def validate_content(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Nội dung không được để trống.")
+        if len(value) > 5000:
+            raise serializers.ValidationError("Nội dung tối đa 5000 ký tự.")
+        return value

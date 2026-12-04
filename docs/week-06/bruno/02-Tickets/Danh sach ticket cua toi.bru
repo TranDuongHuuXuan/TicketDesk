@@ -1,0 +1,30 @@
+meta {
+  name: Danh sach ticket cua toi
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/tickets/
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  page_size: 10
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+  test("có phân trang", function() {
+    expect(res.body).to.have.property("count");
+    expect(res.body).to.have.property("results");
+  });
+}

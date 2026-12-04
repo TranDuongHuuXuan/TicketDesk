@@ -1,0 +1,37 @@
+meta {
+  name: Tao ticket
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/tickets/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Máy in tầng 3 không in được",
+    "description": "Báo kẹt giấy liên tục.",
+    "category": "{{categoryId}}"
+  }
+}
+
+script:post-response {
+  bru.setEnvVar("ticketId", res.body.id);
+}
+
+tests {
+  test("HTTP 201", function() {
+    expect(res.status).to.equal(201);
+  });
+  test("server tự gán người tạo và trạng thái NEW", function() {
+    expect(res.body.status).to.equal("NEW");
+    expect(res.body.created_by.username).to.equal(bru.getEnvVar("username"));
+  });
+}

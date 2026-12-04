@@ -1,0 +1,27 @@
+meta {
+  name: IDOR viet binh luan nguoi khac
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/tickets/{{otherTicketId}}/comments/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "content": "Chen vao"
+  }
+}
+
+tests {
+  test("HTTP 404", function() {
+    expect(res.status).to.equal(404);
+  });
+}

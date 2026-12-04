@@ -1,0 +1,31 @@
+meta {
+  name: Quan ly gan ticket
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/tickets/{{ticketId}}/assign/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{managerAccessToken}}
+}
+
+body:json {
+  {
+    "assignee": {{agentId}}
+  }
+}
+
+tests {
+  test("HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  agentId lấy ở 01-Auth/Lay id nhan vien ho tro. Ticket NEW tự chuyển IN_PROGRESS.
+}
