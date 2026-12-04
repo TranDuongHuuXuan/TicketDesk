@@ -16,7 +16,14 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
 
 from apps.accounts.models import User
 
@@ -138,10 +145,14 @@ class TicketDetailView(TicketQuerysetMixin, DetailView):
     context_object_name = "ticket"
 
     def get_queryset(self):
-        return super().get_queryset().prefetch_related(
-            # Thiếu select_related("author") thì mỗi bình luận tốn thêm 1 query.
-            Prefetch("comments", queryset=Comment.objects.select_related("author")),
-            "attachments",
+        return (
+            super()
+            .get_queryset()
+            .prefetch_related(
+                # Thiếu select_related("author") thì mỗi bình luận tốn thêm 1 query.
+                Prefetch("comments", queryset=Comment.objects.select_related("author")),
+                "attachments",
+            )
         )
 
     def get_context_data(self, **kwargs):
@@ -158,7 +169,9 @@ class TicketDetailView(TicketQuerysetMixin, DetailView):
             services.add_comment(self.object, request.user, form.cleaned_data["content"])
             if not is_htmx(request):
                 messages.success(request, "Đã thêm bình luận.")
-                return HttpResponseRedirect(reverse("tickets:detail", kwargs={"pk": self.object.pk}))
+                return HttpResponseRedirect(
+                    reverse("tickets:detail", kwargs={"pk": self.object.pk})
+                )
             self.object = self.get_object()  # đọc lại để có bình luận mới
             form = CommentForm()
         if is_htmx(request):
@@ -244,7 +257,9 @@ class TicketStatusView(LoginRequiredMixin, UserPassesTestMixin, View):
     """Đổi nhanh trạng thái (nhân viên được gán hoặc quản lý)."""
 
     def test_func(self):
-        self.ticket = get_object_or_404(visible_tickets_for(self.request.user), pk=self.kwargs["pk"])
+        self.ticket = get_object_or_404(
+            visible_tickets_for(self.request.user), pk=self.kwargs["pk"]
+        )
         return can_change_status(self.request.user, self.ticket)
 
     def post(self, request, pk):

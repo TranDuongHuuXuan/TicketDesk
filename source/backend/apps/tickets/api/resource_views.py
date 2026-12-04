@@ -81,7 +81,9 @@ class TicketCommentListCreateView(generics.ListCreateAPIView):
 
     def get_ticket(self):
         # Lớp bảo vệ: chỉ tìm trong ticket người dùng được thấy → chống IDOR
-        return get_object_or_404(visible_tickets_for(self.request.user), pk=self.kwargs["ticket_id"])
+        return get_object_or_404(
+            visible_tickets_for(self.request.user), pk=self.kwargs["ticket_id"]
+        )
 
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):  # drf-spectacular sinh schema
@@ -107,7 +109,10 @@ class TicketCommentListCreateView(generics.ListCreateAPIView):
     @extend_schema(
         tags=["Comments"],
         summary="Add a comment to a ticket",
-        description="The author is always the authenticated user; `author`/`ticket` in the body are ignored.",
+        description=(
+            "The author is always the authenticated user; "
+            "`author`/`ticket` in the body are ignored."
+        ),
         responses={
             201: CommentSerializer,
             400: OpenApiResponse(description="Empty or too long content."),

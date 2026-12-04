@@ -22,7 +22,14 @@ DEMO_USERS = [
 ]
 
 DEMO_TICKETS = [
-    ("Không đăng nhập được email công ty", "Tài khoản", "customer1", "agent1", Ticket.Status.IN_PROGRESS, 3),
+    (
+        "Không đăng nhập được email công ty",
+        "Tài khoản",
+        "customer1",
+        "agent1",
+        Ticket.Status.IN_PROGRESS,
+        3,
+    ),
     ("Máy in tầng 2 bị kẹt giấy", "Phần cứng", "customer1", None, Ticket.Status.NEW, 2),
     ("Wifi phòng họp chập chờn", "Mạng", "customer2", "agent2", Ticket.Status.RESOLVED, 2),
     ("Cài đặt phần mềm kế toán", "Phần mềm", "customer2", "agent1", Ticket.Status.CLOSED, 1),

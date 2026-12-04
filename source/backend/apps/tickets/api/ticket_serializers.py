@@ -187,7 +187,6 @@ class TicketStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Ticket.Status.choices)
 
 
-
 class CategorySerializer(serializers.ModelSerializer):
     ticket_count = serializers.IntegerField(read_only=True, required=False)
 

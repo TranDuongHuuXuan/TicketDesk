@@ -1,0 +1,26 @@
+# Cấu hình công cụ chất lượng code: ruff (lint + format).
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = ["venv", "*/migrations/*"]
+
+[tool.ruff.lint]
+# E/F: lỗi cơ bản · I: thứ tự import · B: bug hay gặp · UP: cú pháp Python mới
+# DJ: quy ước Django · S: bảo mật cơ bản (bỏ qua trong test)
+select = ["E", "F", "I", "B", "UP", "DJ", "S"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# Test được phép dùng assert và mật khẩu cố định.
+"**/tests/*" = ["S101", "S105", "S106"]
+"**/test_*.py" = ["S101", "S105", "S106"]
+"**/tests.py" = ["S101", "S105", "S106"]
+"**/conftest.py" = ["S101", "S105", "S106"]
+# Lệnh sinh dữ liệu demo: random chỉ để tạo dữ liệu giả, không dùng cho bảo mật.
+"**/management/commands/*" = ["S311"]
+# Lệnh đo N+1 cố ý đọc thuộc tính (biểu thức "vô dụng") để kích hoạt query.
+"apps/tickets/management/commands/measure_queries.py" = ["B018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]

@@ -22,7 +22,9 @@ class AccountListView(AccountAdminRequiredMixin, ListView):
     paginate_by = 30
 
     def get_queryset(self):
-        queryset = User.objects.annotate(ticket_count=Count("created_tickets")).order_by("role", "username")
+        queryset = User.objects.annotate(ticket_count=Count("created_tickets")).order_by(
+            "role", "username"
+        )
         role = self.request.GET.get("role")
         if role in User.Role.values:
             queryset = queryset.filter(role=role)

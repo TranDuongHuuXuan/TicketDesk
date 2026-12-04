@@ -23,7 +23,6 @@ from .serializers import (
     AttachmentSerializer,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -36,7 +35,9 @@ def _delete_stored_attachment(storage, name):
 
 class TicketAttachmentListCreateView(generics.GenericAPIView):
     permission_classes = (IsAuthenticated,)
-    queryset = Attachment.objects.none()  # chỉ để drf-spectacular biết model; dữ liệu lọc trong get()
+    queryset = (
+        Attachment.objects.none()
+    )  # chỉ để drf-spectacular biết model; dữ liệu lọc trong get()
     parser_classes = (MultiPartParser, FormParser)
 
     def get_ticket(self):
@@ -78,17 +79,14 @@ class TicketAttachmentListCreateView(generics.GenericAPIView):
             201: AttachmentSerializer(many=True),
             400: OpenApiResponse(description="File validation failed."),
             401: OpenApiResponse(description="Authentication required."),
-            403: OpenApiResponse(
-                description="The user cannot upload to this ticket."
-            ),
+            403: OpenApiResponse(description="The user cannot upload to this ticket."),
             404: OpenApiResponse(description="Ticket not found or not visible to this user."),
         },
     )
     def post(self, request, *args, **kwargs):
         ticket = self.get_ticket()
         if not is_manager(request.user) and not (
-            ticket.created_by_id == request.user.id
-            or ticket.assignee_id == request.user.id
+            ticket.created_by_id == request.user.id or ticket.assignee_id == request.user.id
         ):
             raise PermissionDenied("You do not have permission to upload to this ticket.")
 
@@ -193,7 +191,5 @@ class TicketAttachmentDetailView(APIView):
         stored_name = attachment.file.name
         with transaction.atomic():
             attachment.delete()
-            transaction.on_commit(
-                lambda: _delete_stored_attachment(storage, stored_name)
-            )
+            transaction.on_commit(lambda: _delete_stored_attachment(storage, stored_name))
         return Response(status=status.HTTP_204_NO_CONTENT)

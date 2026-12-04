@@ -1,0 +1,25 @@
+# Tuần 7: kiểm tra tự động trước mỗi lần commit.
+# Cài một lần (ở thư mục gốc repo):  source\backend\venv\Scripts\pre-commit install
+# Chạy tay cho mọi file:             source\backend\venv\Scripts\pre-commit run --all-files
+files: ^source/backend/
+exclude: ^source/backend/(venv|static|staticfiles|media)/|/migrations/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format

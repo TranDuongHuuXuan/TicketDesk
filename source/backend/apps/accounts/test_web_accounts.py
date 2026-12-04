@@ -25,8 +25,11 @@ class AccountPageTests(TestCase):
         response = self.client.post(
             reverse("accounts:create"),
             {
-                "username": "agent9", "email": "agent9@example.com", "role": User.Role.SUPPORT_AGENT,
-                "password1": "Kh0ngDeDoan!2026", "password2": "Kh0ngDeDoan!2026",
+                "username": "agent9",
+                "email": "agent9@example.com",
+                "role": User.Role.SUPPORT_AGENT,
+                "password1": "Kh0ngDeDoan!2026",
+                "password2": "Kh0ngDeDoan!2026",
             },
         )
         self.assertRedirects(response, reverse("accounts:list"))
@@ -37,7 +40,8 @@ class AccountPageTests(TestCase):
     def test_toggle_active_with_htmx_returns_row(self):
         self.client.force_login(self.admin)
         response = self.client.post(
-            reverse("accounts:toggle-active", kwargs={"pk": self.customer.pk}), HTTP_HX_REQUEST="true"
+            reverse("accounts:toggle-active", kwargs={"pk": self.customer.pk}),
+            HTTP_HX_REQUEST="true",
         )
         self.assertTemplateUsed(response, "accounts/_account_row.html")
         self.assertContains(response, "Mở khoá")
