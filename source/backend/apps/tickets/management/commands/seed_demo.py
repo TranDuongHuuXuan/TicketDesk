@@ -64,7 +64,7 @@ class Command(BaseCommand):
                     "description": f"Mô tả chi tiết: {title.lower()}.",
                     "category": category,
                     "created_by": users[creator],
-                    "assignee": users.get(assignee),
+                    "assignee": users[assignee] if assignee else None,
                     "status": status,
                     "priority": priority,
                 },

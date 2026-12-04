@@ -50,7 +50,8 @@ class UserProfileView(APIView):
                 status_codes=["200"],
             ),
         ],
-        auth=[{"jwtAuth": []}],
+        # drf-spectacular nhận cả dict (security requirement); stub chỉ khai báo list[str].
+        auth=[{"jwtAuth": []}],  # type: ignore[list-item]
     )
     def get(self, request):
         return Response(UserSerializer(request.user).data)
@@ -97,14 +98,15 @@ class UserListView(generics.ListAPIView):
                 status_codes=["200"],
             ),
         ],
-        auth=[{"jwtAuth": []}],
+        # drf-spectacular nhận cả dict (security requirement); stub chỉ khai báo list[str].
+        auth=[{"jwtAuth": []}],  # type: ignore[list-item]
     )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
 
 class LoginView(TokenObtainPairView):
-    permission_classes = (AllowAny,)
+    permission_classes = (AllowAny,)  # type: ignore[assignment]  # stub simplejwt khai báo tuple[()]
     authentication_classes = ()
 
     @extend_schema(
@@ -151,7 +153,7 @@ class LoginView(TokenObtainPairView):
 
 
 class RefreshTokenView(TokenRefreshView):
-    permission_classes = (AllowAny,)
+    permission_classes = (AllowAny,)  # type: ignore[assignment]  # stub simplejwt khai báo tuple[()]
     authentication_classes = ()
 
     @extend_schema(
@@ -223,7 +225,7 @@ class LogoutView(APIView):
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            serializer.context["refresh_token"].blacklist()
+            serializer.refresh_token.blacklist()
         except TokenError as exc:
             return Response({"refresh": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"detail": "Refresh token revoked."}, status=status.HTTP_200_OK)

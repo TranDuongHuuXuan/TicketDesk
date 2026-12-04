@@ -62,4 +62,4 @@ class TicketFilter(django_filters.FilterSet):
 
     class Meta:
         model = Ticket
-        fields = []  # mọi bộ lọc khai báo ở trên
+        fields: list[str] = []  # mọi bộ lọc khai báo ở trên

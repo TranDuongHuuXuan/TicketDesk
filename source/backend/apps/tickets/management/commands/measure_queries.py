@@ -119,6 +119,8 @@ SCENARIOS = [
 
 def _busiest_creator():
     row = Ticket.objects.values("created_by").annotate(total=Count("id")).order_by("-total").first()
+    if row is None:
+        raise CommandError("Chưa có ticket. Chạy `python manage.py seed_tickets` trước.")
     return row["created_by"]
 
 
@@ -190,7 +192,7 @@ class Command(BaseCommand):
         self.stdout.write("\n| Endpoint (đăng nhập manager) | HTTP | Số query | Thời gian (ms) |")
         self.stdout.write("|---|---|---|---|")
         for title, url in pages:
-            status = {}
+            status: dict[str, int] = {}
 
             def call(url=url, status=status):
                 status["code"] = client.get(url).status_code

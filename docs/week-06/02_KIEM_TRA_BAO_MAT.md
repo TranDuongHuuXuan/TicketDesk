@@ -5,7 +5,7 @@ Kiểm tra theo yêu cầu thứ 6 của giáo trình: IDOR, thiếu token, dữ
 1. **Test tự động** — `apps/tickets/test_week06_api.py`, lớp `SecurityCheckTests` (9 test) cùng các test phân
    quyền ở `CategoryAPITests`, `CommentAPITests`, `CloseActionTests`.
 2. **Gọi thật bằng curl** trên server dev với dữ liệu mẫu (`seed_demo` + 10.000 ticket của tuần 5),
-   ngày 04/12/2026. Cùng các kịch bản này có trong `docs/week-06/bruno/05-Security`.
+   ngày 04/12/2026. Cùng các kịch bản này có trong `docs/week-06/Minh chứng/05-Security`.
 
 Tài khoản: `customer1`, `customer2` (khách hàng), `agent1` (nhân viên hỗ trợ), `manager` (quản lý).
 

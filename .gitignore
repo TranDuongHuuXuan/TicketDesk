@@ -17,3 +17,11 @@ source/backend/staticfiles/
 # File khoá tạm của Word/LibreOffice khi đang mở tài liệu
 .~lock.*#
 ~$*
+
+# Công cụ test / chất lượng code (tuần 7)
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

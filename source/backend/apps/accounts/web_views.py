@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Count
+from django.http import HttpRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
@@ -12,6 +13,8 @@ from .permissions import is_account_admin
 
 
 class AccountAdminRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    request: HttpRequest  # stub của mixin không khai báo request
+
     def test_func(self):
         return is_account_admin(self.request.user)
 
@@ -38,6 +41,7 @@ class AccountListView(AccountAdminRequiredMixin, ListView):
 
 
 class AccountCreateView(AccountAdminRequiredMixin, CreateView):
+    object: User  # có giá trị sau form_valid()
     form_class = AccountCreateForm
     template_name = "accounts/account_form.html"
     success_url = reverse_lazy("accounts:list")
@@ -59,6 +63,7 @@ class AccountToggleActiveView(AccountAdminRequiredMixin, View):
             account.is_active = not account.is_active
             account.save(update_fields=["is_active"])
         if request.headers.get("HX-Request"):
-            account.ticket_count = account.created_tickets.count()
+            # Đọc lại kèm annotate giống trang danh sách (vẫn 1 query).
+            account = User.objects.annotate(ticket_count=Count("created_tickets")).get(pk=pk)
             return render(request, "accounts/_account_row.html", {"account": account})
         return redirect("accounts:list")

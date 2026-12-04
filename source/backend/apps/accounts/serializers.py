@@ -34,7 +34,7 @@ class LogoutSerializer(serializers.Serializer):
             token = RefreshToken(value)
         except TokenError as exc:
             raise serializers.ValidationError("Refresh token is invalid or expired.") from exc
-        self.context["refresh_token"] = token
+        self.refresh_token = token  # view dùng để blacklist
         return value
 
 

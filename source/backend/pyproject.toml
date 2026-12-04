@@ -1,4 +1,25 @@
-# Cấu hình công cụ chất lượng code: ruff (lint + format).
+# Cấu hình công cụ chất lượng code (tuần 7): pytest, coverage, ruff, mypy.
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py", "tests.py"]
+addopts = "-q --reuse-db"
+testpaths = ["apps"]
+
+[tool.coverage.run]
+source = ["apps"]
+branch = true
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/test_*.py",
+    "*/tests.py",
+    "*/management/commands/*",  # lệnh seed dữ liệu demo, không phải nghiệp vụ
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
 
 [tool.ruff]
 target-version = "py311"
@@ -24,3 +45,23 @@ ignore = []
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+# Test dùng APIClient / resp.data / thuộc tính tạo trong setUpTestData mà stub không mô tả
+# được → hàng trăm lỗi giả. Test được ruff kiểm tra và tự chứng minh bằng việc chạy xanh.
+exclude = [
+    'venv/',
+    'migrations/',
+    '(^|/)tests/',
+    '(^|/)tests\.py$',
+    '(^|/)test_[^/]*\.py$',
+    '(^|/)conftest\.py$',
+]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
