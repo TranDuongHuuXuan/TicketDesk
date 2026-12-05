@@ -39,6 +39,14 @@ def _labelled(rows, key, choices):
     return [{**row, "label": str(labels.get(row[key], row[key]))} for row in rows]
 
 
+def is_overdue(ticket, now=None):
+    """Cùng quy tắc với overdue_q(), nhưng cho một ticket đã nạp (dùng trong template)."""
+    if ticket.status != Ticket.Status.NEW:
+        return False
+    overdue_before = (now or timezone.now()) - OVERDUE_AFTER
+    return ticket.priority == Ticket.Priority.HIGH or ticket.created_at < overdue_before
+
+
 def ticket_statistics():
     tickets = Ticket.objects.all()
 

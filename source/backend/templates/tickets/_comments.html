@@ -1,11 +1,13 @@
+{% load ticket_ui %}
 {# Gửi bình luận bằng HTMX: server trả lại cả khối này kèm bình luận mới. #}
-<div class="card" id="comments">
-  <h2>Bình luận ({{ ticket.comments.all|length }})</h2>
+<section class="card" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">Bình luận ({{ ticket.comments.all|length }})</h2>
   {% for c in ticket.comments.all %}
-    <div style="border-bottom:1px solid var(--line);padding:8px 0">
-      <strong>{{ c.author.username }}</strong> <span class="muted">{{ c.created_at|date:"d/m/Y H:i" }}</span>
+    <article style="border-bottom:1px solid var(--line);padding:8px 0">
+      <strong>{{ c.author.username }}</strong>
+      <time class="muted" datetime="{{ c.created_at|date:'c' }}" title="{{ c.created_at|date:'d/m/Y H:i' }}">{{ c.created_at|time_ago }}</time>
       <div style="white-space:pre-wrap">{{ c.content }}</div>
-    </div>
+    </article>
   {% empty %}
     <p class="muted">Chưa có bình luận.</p>
   {% endfor %}
@@ -15,4 +17,4 @@
     {{ comment_form.as_div }}
     <button class="btn" type="submit">Gửi bình luận</button>
   </form>
-</div>
+</section>

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Ticket · TicketDesk{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+<div class="page-head">
   <h1>Danh sách ticket</h1>
-  <div style="display:flex;gap:8px">
+  <div class="actions">
     {# Tuần 8: xuất Excel chạy nền theo bộ lọc đang chọn (lấy lúc bấm nút, vì HTMX lọc không tải lại trang). #}
     <form method="post" action="{% url 'tickets:exports' %}" id="export-form"
           onsubmit="for (const n of ['q', 'status', 'priority']) this.elements[n].value = document.getElementById('id_' + n).value">
@@ -19,7 +19,7 @@
 </div>
 
 {# Gõ từ khoá hoặc đổi bộ lọc: HTMX gọi lại view và chỉ thay #ticket-table. #}
-<form method="get" class="card filters"
+<form method="get" class="card filters" role="search" aria-label="Lọc ticket"
       hx-get="{% url 'tickets:list' %}"
       hx-target="#ticket-table"
       hx-push-url="true"
@@ -27,8 +27,7 @@
   <div><label for="id_q">Tìm kiếm</label>{{ filter_form.q }}</div>
   <div><label for="id_status">Trạng thái</label>{{ filter_form.status }}</div>
   <div><label for="id_priority">Ưu tiên</label>{{ filter_form.priority }}</div>
-  <div><button class="btn secondary" type="submit">Lọc</button></div>
-  <div class="muted htmx-indicator">Đang tải…</div>
+  <div><button class="btn secondary" type="submit">Lọc</button> <span class="muted htmx-indicator">Đang tải…</span></div>
 </form>
 
 <div id="ticket-table">

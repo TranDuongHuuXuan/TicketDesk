@@ -1,16 +1,24 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Thống kê · TicketDesk{% endblock %}
+{% block extra_js %}<script src="{% static 'js/stats-live.js' %}" defer></script>{% endblock %}
 {% block content %}
 <h1>Thống kê ticket</h1>
-<div class="grid" style="margin-bottom:16px">
-  <div class="card"><div class="muted">Tổng</div><div class="stat">{{ stats.totals.total }}</div></div>
-  <div class="card"><div class="muted">Đang mở</div><div class="stat">{{ stats.totals.open }}</div></div>
-  <div class="card"><div class="muted">Mở, chưa gán</div><div class="stat">{{ stats.totals.unassigned }}</div></div>
-  <div class="card"><div class="muted">Cần xử lý gấp</div><div class="stat">{{ stats.totals.overdue }}</div><div class="muted">Mới &gt; 3 ngày hoặc ưu tiên Cao</div></div>
-  <div class="card"><div class="muted">TB thời gian xử lý</div><div class="stat">{{ stats.totals.avg_resolution_hours|default:"—" }}</div><div class="muted">giờ</div></div>
+
+{# Tuần 9: số liệu tự cập nhật bằng fetch() gọi GET /api/tickets/stats/ (static/js/stats-live.js). #}
+<div class="live" id="stats-live" data-url="{% url 'ticket-stats' %}" aria-live="polite">
+  <button class="btn secondary" type="button">↻ Làm mới</button>
+  <span class="live-status muted">Số liệu lúc tải trang · tự làm mới mỗi 30 giây</span>
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+<section class="grid" style="margin-bottom:16px" aria-label="Tổng quan">
+  <div class="card"><div class="muted">Tổng</div><div class="stat" data-stat="total">{{ stats.totals.total }}</div></div>
+  <div class="card"><div class="muted">Đang mở</div><div class="stat" data-stat="open">{{ stats.totals.open }}</div></div>
+  <div class="card"><div class="muted">Mở, chưa gán</div><div class="stat" data-stat="unassigned">{{ stats.totals.unassigned }}</div></div>
+  <div class="card"><div class="muted">Cần xử lý gấp</div><div class="stat" data-stat="overdue">{{ stats.totals.overdue }}</div><div class="muted">Mới &gt; 3 ngày hoặc ưu tiên Cao</div></div>
+  <div class="card"><div class="muted">TB thời gian xử lý</div><div class="stat" data-stat="avg_resolution_hours">{{ stats.totals.avg_resolution_hours|default:"—" }}</div><div class="muted">giờ</div></div>
+</section>
+
+<div class="grid-wide">
   <div class="card">
     <h2>Theo trạng thái</h2>
     <table><tr><th>Trạng thái</th><th>Số ticket</th></tr>
