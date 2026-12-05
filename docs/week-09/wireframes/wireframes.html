@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>TicketDesk — Wireframe 5 màn hình chính (tuần 9)</title>
+<!-- Wireframe mức thấp (low-fidelity): chỉ bố cục và thứ tự thông tin, không màu sắc / chữ thật.
+     Mở file này bằng trình duyệt để xem; ảnh PNG trong thư mục này chụp từ chính file này. -->
+<style>
+  body { margin: 0; padding: 24px; background: #fafafa; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #333; }
+  h1 { font-size: 20px; margin: 0 0 4px; } .sub { color: #777; margin: 0 0 20px; }
+  .screen { display: flex; gap: 28px; align-items: flex-start; margin-bottom: 36px; break-inside: avoid; }
+  .label { font-weight: 700; font-size: 15px; margin: 0 0 8px; }
+  .frame { border: 2px solid #555; border-radius: 6px; background: #fff; overflow: hidden; }
+  .desk { width: 760px; } .phone { width: 250px; border-radius: 22px; padding: 10px 0; }
+  .top { height: 34px; border-bottom: 2px solid #555; display: flex; align-items: center; gap: 10px; padding: 0 10px; }
+  .logo { width: 70px; height: 12px; background: #555; }
+  .navi { width: 44px; height: 8px; background: #aaa; }
+  .burger { margin-left: auto; width: 26px; height: 18px; border: 2px solid #555; border-radius: 3px; }
+  .body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .h { height: 16px; background: #444; width: 45%; }
+  .t { height: 7px; background: #bbb; } .t.w30 { width: 30% } .t.w50 { width: 50% } .t.w70 { width: 70% } .t.w90 { width: 90% }
+  .btn { height: 22px; border: 2px solid #555; border-radius: 4px; min-width: 60px; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+  .btn.fill { background: #555; color: #fff; }
+  .input { height: 22px; border: 1.5px solid #888; border-radius: 3px; flex: 1; }
+  .box { border: 1.5px dashed #888; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .tbl { border: 1.5px solid #888; } .tr { display: grid; grid-template-columns: .4fr 2fr 1fr .8fr 1fr 1fr 1fr .6fr 1fr; border-bottom: 1px solid #ccc; }
+  .tr div { height: 18px; border-right: 1px solid #eee; display: flex; align-items: center; padding: 0 4px; }
+  .tr.head div { background: #e6e6e6; font-size: 9px; }
+  .tr div i { display: block; height: 6px; width: 80%; background: #bbb; }
+  .cardm { border: 1.5px solid #888; border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .cardm.warn { border-left: 5px solid #555; }
+  .stat { border: 1.5px solid #888; border-radius: 4px; height: 44px; padding: 6px; }
+  .stat b { display: block; width: 50%; height: 14px; background: #555; margin-top: 6px; }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; } .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .note { font-size: 11px; color: #555; background: #fff8c4; border: 1px solid #e5d97a; padding: 4px 6px; border-radius: 3px; }
+  .ta { height: 50px; border: 1.5px solid #888; border-radius: 3px; }
+  .notes { max-width: 300px; font-size: 12px; color: #444; } .notes li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<h1>TicketDesk — Wireframe 5 màn hình chính</h1>
+<p class="sub">Vẽ bổ sung ở tuần 9 (tuần 3 chỉ có thiết kế database và API). Trái: desktop ≥ 1024px · Phải: điện thoại 390px.</p>
+
+<!-- 1. ĐĂNG NHẬP -->
+<section class="screen" id="w1">
+  <div><p class="label">1. Đăng nhập</p>
+    <div class="frame desk"><div class="top"><div class="logo"></div></div>
+      <div class="body" style="align-items:center;padding:40px">
+        <div class="box" style="width:300px"><div class="h" style="width:50%"></div>
+          <div class="t w30"></div><div class="input" style="flex:none"></div>
+          <div class="t w30"></div><div class="input" style="flex:none"></div>
+          <div class="btn fill" style="width:90px">Đăng nhập</div><div class="t w70"></div></div>
+      </div></div></div>
+  <div><p class="label">&nbsp;</p>
+    <div class="frame phone"><div class="top"><div class="logo"></div></div>
+      <div class="body"><div class="h" style="width:60%"></div><div class="t w30"></div><div class="input" style="flex:none"></div>
+        <div class="t w30"></div><div class="input" style="flex:none"></div><div class="btn fill">Đăng nhập</div></div></div></div>
+  <ul class="notes"><li>Chưa đăng nhập: không hiện menu.</li><li>Lỗi sai mật khẩu hiện ngay trên ô nhập.</li><li>Điện thoại: ô nhập rộng hết màn hình.</li></ul>
+</section>
+
+<!-- 2. DANH SÁCH -->
+<section class="screen" id="w2">
+  <div><p class="label">2. Danh sách ticket</p>
+    <div class="frame desk"><div class="top"><div class="logo"></div><div class="navi"></div><div class="navi"></div><div class="navi"></div><div style="margin-left:auto" class="navi"></div></div>
+      <div class="body">
+        <div class="row"><div class="h"></div><div style="margin-left:auto" class="btn">Xuất Excel</div><div class="btn">Các lần xuất</div><div class="btn fill">+ Tạo ticket</div></div>
+        <div class="box"><div class="row"><div class="input" style="flex:2"></div><div class="input"></div><div class="input"></div><div class="btn">Lọc</div></div>
+          <div class="note">Gõ / đổi bộ lọc → HTMX chỉ thay bảng, không tải lại trang</div></div>
+        <div class="tbl">
+          <div class="tr head"><div>#</div><div>Tiêu đề</div><div>Trạng thái</div><div>Ưu tiên</div><div>Danh mục</div><div>Người tạo</div><div>Người xử lý</div><div>BL</div><div>Ngày tạo</div></div>
+          <div class="tr"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+          <div class="tr"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+          <div class="tr"><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div><div><i></i></div></div>
+        </div>
+        <div class="row"><div class="btn">« Trước</div><div class="t w30"></div><div class="btn">Sau »</div></div>
+      </div></div></div>
+  <div><p class="label">&nbsp;</p>
+    <div class="frame phone"><div class="top"><div class="logo"></div><div class="burger"></div></div>
+      <div class="body"><div class="h" style="width:70%"></div><div class="row"><div class="btn" style="flex:1">Excel</div><div class="btn fill" style="flex:1">+ Tạo</div></div>
+        <div class="input" style="flex:none"></div><div class="grid2"><div class="input"></div><div class="input"></div></div>
+        <div class="cardm"><div class="t w30"></div><div class="t w90" style="height:9px;background:#666"></div><div class="t w50"></div><div class="t w70"></div></div>
+        <div class="cardm warn"><div class="t w30"></div><div class="t w90" style="height:9px;background:#666"></div><div class="t w50"></div><div class="t w70"></div></div>
+        <div class="cardm"><div class="t w30"></div><div class="t w70" style="height:9px;background:#666"></div><div class="t w50"></div></div>
+      </div></div></div>
+  <ul class="notes"><li>Điện thoại: menu thu vào nút ☰.</li><li>Mỗi dòng bảng thành một thẻ; ẩn cột phụ (người tạo, số bình luận).</li><li>Ticket cần xử lý gấp: viền đậm bên trái.</li></ul>
+</section>
+
+<!-- 3. CHI TIẾT -->
+<section class="screen" id="w3">
+  <div><p class="label">3. Chi tiết ticket</p>
+    <div class="frame desk"><div class="top"><div class="logo"></div><div class="navi"></div><div class="navi"></div><div class="navi"></div></div>
+      <div class="body"><div class="t w30"></div>
+        <div class="box"><div class="h" style="width:70%"></div><div class="row"><div class="btn">Trạng thái</div><div class="t w30"></div></div>
+          <div class="t w70"></div><div class="t w90"></div><div class="t w90"></div>
+          <div class="row"><div class="input" style="flex:none;width:140px"></div><div class="btn">Lưu</div><div style="width:20px"></div><div class="input" style="flex:none;width:160px"></div><div class="btn fill">Gán</div></div>
+          <div class="note">Đổi trạng thái / gán: HTMX thay khối này, không tải lại trang</div>
+          <div class="row"><div class="btn">Sửa</div><div class="btn">Xoá</div></div></div>
+        <div class="box"><div class="h" style="width:25%"></div><div class="t w70"></div><div class="t w50"></div><div class="ta"></div><div class="btn fill" style="width:110px">Gửi bình luận</div></div>
+      </div></div></div>
+  <div><p class="label">&nbsp;</p>
+    <div class="frame phone"><div class="top"><div class="logo"></div><div class="burger"></div></div>
+      <div class="body"><div class="h" style="width:90%"></div><div class="t w50"></div><div class="t w90"></div><div class="t w70"></div>
+        <div class="row"><div class="input"></div><div class="btn">Lưu</div></div><div class="row"><div class="input"></div><div class="btn fill">Gán</div></div>
+        <div class="row"><div class="btn" style="flex:1">Sửa</div><div class="btn" style="flex:1">Xoá</div></div>
+        <div class="box"><div class="t w50"></div><div class="ta"></div><div class="btn fill">Gửi bình luận</div></div></div></div></div>
+  <ul class="notes"><li>Thông tin quan trọng nhất trên cùng: tiêu đề, trạng thái, người xử lý.</li><li>Điện thoại: mỗi điều khiển một hàng, nút to dễ bấm.</li></ul>
+</section>
+
+<!-- 4. TẠO TICKET -->
+<section class="screen" id="w4">
+  <div><p class="label">4. Tạo ticket</p>
+    <div class="frame desk"><div class="top"><div class="logo"></div><div class="navi"></div><div class="navi"></div></div>
+      <div class="body"><div class="box" style="max-width:520px"><div class="h" style="width:35%"></div>
+        <div class="t w30"></div><div class="input" style="flex:none"></div><div class="t w30"></div><div class="ta"></div>
+        <div class="row"><div style="flex:1"><div class="t w50"></div><div class="input" style="flex:none;margin-top:4px"></div></div><div style="flex:1"><div class="t w50"></div><div class="input" style="flex:none;margin-top:4px"></div></div></div>
+        <div class="row"><div class="btn fill">Lưu</div><div class="btn">Huỷ</div></div></div></div></div></div>
+  <div><p class="label">&nbsp;</p>
+    <div class="frame phone"><div class="top"><div class="logo"></div><div class="burger"></div></div>
+      <div class="body"><div class="h" style="width:50%"></div><div class="t w30"></div><div class="input" style="flex:none"></div>
+        <div class="t w30"></div><div class="ta"></div><div class="t w30"></div><div class="input" style="flex:none"></div>
+        <div class="t w30"></div><div class="input" style="flex:none"></div><div class="row"><div class="btn fill" style="flex:1">Lưu</div><div class="btn" style="flex:1">Huỷ</div></div></div></div></div>
+  <ul class="notes"><li>4 trường: tiêu đề, mô tả, danh mục, ưu tiên.</li><li>Lỗi hiện dưới từng ô.</li><li>Điện thoại: ô nhập chữ 16px (iPhone không tự phóng to).</li></ul>
+</section>
+
+<!-- 5. THỐNG KÊ -->
+<section class="screen" id="w5">
+  <div><p class="label">5. Thống kê (quản lý)</p>
+    <div class="frame desk"><div class="top"><div class="logo"></div><div class="navi"></div><div class="navi"></div><div class="navi"></div></div>
+      <div class="body"><div class="h" style="width:30%"></div>
+        <div class="row"><div class="btn">↻ Làm mới</div><div class="t w50"></div></div>
+        <div class="note">Ô số tự cập nhật bằng fetch() gọi /api/tickets/stats/ mỗi 30 giây</div>
+        <div class="grid5"><div class="stat"><div class="t w50"></div><b></b></div><div class="stat"><div class="t w50"></div><b></b></div><div class="stat"><div class="t w50"></div><b></b></div><div class="stat"><div class="t w50"></div><b></b></div><div class="stat"><div class="t w50"></div><b></b></div></div>
+        <div class="grid3"><div class="box" style="height:80px"></div><div class="box" style="height:80px"></div><div class="box" style="height:80px"></div></div>
+        <div class="box" style="height:60px"></div></div></div></div>
+  <div><p class="label">&nbsp;</p>
+    <div class="frame phone"><div class="top"><div class="logo"></div><div class="burger"></div></div>
+      <div class="body"><div class="h" style="width:60%"></div><div class="btn">↻ Làm mới</div>
+        <div class="grid2"><div class="stat"><b></b></div><div class="stat"><b></b></div><div class="stat"><b></b></div><div class="stat"><b></b></div></div>
+        <div class="box" style="height:70px"></div><div class="box" style="height:70px"></div></div></div></div>
+  <ul class="notes"><li>Lưới thẻ số liệu (CSS Grid) tự xuống hàng theo bề rộng màn hình.</li><li>Bảng chi tiết xếp chồng trên điện thoại.</li></ul>
+</section>
+</body>
+</html>

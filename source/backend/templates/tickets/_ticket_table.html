@@ -1,37 +1,44 @@
-<p class="muted">Tổng cộng {{ paginator.count }} ticket.</p>
+{% load ticket_ui %}
+{# Desktop: bảng. Điện thoại (≤ 640px): mỗi dòng thành một thẻ, nhãn lấy từ data-label (app.css). #}
+<p class="muted" role="status">Tổng cộng {{ paginator.count }} ticket.
+  <span class="badge overdue">Gấp</span> = mới quá 3 ngày hoặc ưu tiên cao.</p>
 <div class="table-wrap">
-<table>
+<table class="table-cards">
   <thead>
-    <tr><th>#</th><th>Tiêu đề</th><th>Trạng thái</th><th>Ưu tiên</th><th>Danh mục</th><th>Người tạo</th><th>Người xử lý</th><th>Bình luận</th><th>Ngày tạo</th></tr>
+    <tr>
+      <th scope="col">#</th><th scope="col">Tiêu đề</th><th scope="col">Trạng thái</th><th scope="col">Ưu tiên</th>
+      <th scope="col">Danh mục</th><th scope="col">Người tạo</th><th scope="col">Người xử lý</th>
+      <th scope="col">Bình luận</th><th scope="col">Ngày tạo</th>
+    </tr>
   </thead>
   <tbody>
   {% for t in tickets %}
-    <tr>
-      <td>{{ t.pk }}</td>
-      <td><a href="{% url 'tickets:detail' t.pk %}">{{ t.title }}</a></td>
-      <td><span class="badge {{ t.status }}">{{ t.get_status_display }}</span></td>
-      <td>{{ t.get_priority_display }}</td>
-      <td>{{ t.category.name }}</td>
-      <td>{{ t.created_by.username }}</td>
-      <td>{{ t.assignee.username|default:"—" }}</td>
-      <td>{{ t.comment_count }}</td>
-      <td>{{ t.created_at|date:"d/m/Y H:i" }}</td>
+    <tr{% if t|is_overdue %} class="overdue"{% endif %}>
+      <td data-label="Mã">#{{ t.pk }}</td>
+      <td data-label="Tiêu đề" class="cell-title"><a href="{% url 'tickets:detail' t.pk %}">{{ t.title }}</a></td>
+      <td data-label="Trạng thái">{% status_badge t %}{% if t|is_overdue %} <span class="badge overdue">Gấp</span>{% endif %}</td>
+      <td data-label="Ưu tiên">{{ t.get_priority_display }}</td>
+      <td data-label="Danh mục">{{ t.category.name }}</td>
+      <td data-label="Người tạo" class="col-optional">{{ t.created_by.username }}</td>
+      <td data-label="Người xử lý">{{ t.assignee.username|default:"—" }}</td>
+      <td data-label="Bình luận" class="col-optional">{{ t.comment_count }}</td>
+      <td data-label="Ngày tạo"><time datetime="{{ t.created_at|date:'c' }}" title="{{ t.created_at|date:'d/m/Y H:i' }}">{{ t.created_at|date:"d/m/Y H:i" }}</time> <span class="muted">({{ t.created_at|time_ago }})</span></td>
     </tr>
   {% empty %}
-    <tr><td colspan="9">Không có ticket nào.</td></tr>
+    <tr><td colspan="9" class="empty">Không có ticket nào.</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 
 {% if is_paginated %}
-<p hx-target="#ticket-table" hx-push-url="true">
+<nav class="actions" aria-label="Phân trang" hx-target="#ticket-table" hx-push-url="true" style="margin-top:8px">
   {% if page_obj.has_previous %}
-    <a href="?{{ query_string }}&page={{ page_obj.previous_page_number }}" hx-get="?{{ query_string }}&page={{ page_obj.previous_page_number }}">« Trước</a>
+    <a class="btn secondary" href="?{{ query_string }}&page={{ page_obj.previous_page_number }}" hx-get="?{{ query_string }}&page={{ page_obj.previous_page_number }}">« Trước</a>
   {% endif %}
-  Trang {{ page_obj.number }} / {{ paginator.num_pages }}
+  <span class="muted">Trang {{ page_obj.number }} / {{ paginator.num_pages }}</span>
   {% if page_obj.has_next %}
-    <a href="?{{ query_string }}&page={{ page_obj.next_page_number }}" hx-get="?{{ query_string }}&page={{ page_obj.next_page_number }}">Sau »</a>
+    <a class="btn secondary" href="?{{ query_string }}&page={{ page_obj.next_page_number }}" hx-get="?{{ query_string }}&page={{ page_obj.next_page_number }}">Sau »</a>
   {% endif %}
-</p>
+</nav>
 {% endif %}

@@ -19,6 +19,12 @@ class TicketForm(forms.ModelForm):
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 6})}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        category = self.fields["category"]
+        if isinstance(category, forms.ModelChoiceField):
+            category.empty_label = "— Chọn danh mục —"  # thay cho "---------"
+
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
         if len(title) < 5:
@@ -47,8 +53,16 @@ class QuickStatusForm(forms.Form):
     status = forms.ChoiceField(label="Trạng thái", choices=Ticket.Status.choices)
 
 
+class AgentChoiceField(forms.ModelChoiceField):
+    """Hiện "Họ tên (username)" thay cho chuỗi kỹ thuật "agent1 (SUPPORT_AGENT)"."""
+
+    def label_from_instance(self, obj):
+        full_name = obj.get_full_name()
+        return f"{full_name} ({obj.username})" if full_name else obj.username
+
+
 class AssignForm(forms.Form):
-    assignee = forms.ModelChoiceField(
+    assignee = AgentChoiceField(
         label="Gán cho",
         queryset=User.objects.filter(role=User.Role.SUPPORT_AGENT, is_active=True).order_by(
             "username"
@@ -71,7 +85,11 @@ class CommentForm(forms.ModelForm):
 
 
 class TicketFilterForm(forms.Form):
-    q = forms.CharField(label="Tìm kiếm", required=False)
+    q = forms.CharField(
+        label="Tìm kiếm",
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Tiêu đề hoặc mô tả…"}),
+    )
     status = forms.ChoiceField(
         label="Trạng thái", required=False, choices=[("", "Tất cả"), *Ticket.Status.choices]
     )

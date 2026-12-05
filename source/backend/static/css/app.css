@@ -1,0 +1,125 @@
+/* TicketDesk — CSS chung (tuần 9: tách khỏi base.html, thêm responsive).
+   Không dùng Bootstrap/Tailwind: giao diện ít màn hình, CSS tự viết khoảng 130 dòng, không phụ thuộc CDN.
+   Bố cục: Flexbox cho hàng ngang (thanh menu, form, nút), Grid cho lưới thẻ thống kê. */
+
+:root {
+  --fg: #1f2933; --muted: #616e7c; --line: #d9e2ec; --bg: #f5f7fa;
+  --accent: #2563eb; --danger: #c62828; --ok: #2e7d32; --warn: #b45309;
+  --radius: 8px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); background: var(--bg); line-height: 1.45; }
+a { color: var(--accent); }
+h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.25; }
+h2 { font-size: 20px; margin: 0 0 10px; }
+
+/* Bỏ qua menu, nhảy thẳng tới nội dung (người dùng bàn phím / trình đọc màn hình). */
+.skip-link { position: absolute; left: -9999px; top: 8px; background: #fff; padding: 8px 12px; z-index: 10; }
+.skip-link:focus { left: 8px; }
+
+/* ---------- Thanh trên cùng: Flexbox ---------- */
+.site-header { background: #fff; border-bottom: 1px solid var(--line); }
+.site-header .bar { max-width: 1100px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 16px; align-items: center; }
+.brand { font-weight: 700; font-size: 18px; color: var(--fg); text-decoration: none; }
+.site-nav { display: flex; gap: 16px; flex: 1; align-items: center; }
+.site-nav .links { display: flex; gap: 12px; flex: 1; }
+.site-nav .user { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.site-nav a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.nav-toggle { display: none; margin-left: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+
+main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+.site-footer { max-width: 1100px; margin: 32px auto 24px; padding: 0 16px; color: var(--muted); font-size: 13px; }
+
+/* ---------- Thành phần ---------- */
+.card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.actions form { margin: 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+th { background: #f0f4f8; }
+tr.overdue td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
+.btn { display: inline-block; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; text-decoration: none; font-size: 14px; cursor: pointer; font-family: inherit; }
+.btn.secondary { background: #fff; color: var(--accent); }
+.btn.danger { background: var(--danger); border-color: var(--danger); }
+.linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+.messages { list-style: none; padding: 0; margin: 0 0 16px; }
+.messages li { padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; background: #e3f2fd; }
+.messages li.success { background: #e8f5e9; color: var(--ok); }
+.messages li.error { background: #ffebee; color: var(--danger); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #e4e7eb; white-space: nowrap; }
+.badge.NEW { background: #e3f2fd; } .badge.IN_PROGRESS { background: #fff8e1; }
+.badge.RESOLVED { background: #e8f5e9; } .badge.CLOSED { background: #eceff1; color: var(--muted); }
+.badge.overdue { background: #ffedd5; color: var(--warn); }
+form p, form div { margin: 0 0 12px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 14px; }
+input[type=text], input[type=password], input[type=email], input[type=search], textarea, select {
+  width: 100%; max-width: 600px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; font: inherit;
+}
+.errorlist { color: var(--danger); margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.filters > div { margin: 0; } .filters select, .filters input { width: auto; }
+.muted { color: var(--muted); font-size: 13px; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; }
+
+/* ---------- Lưới thẻ thống kê: Grid ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.grid-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.stat { font-size: 28px; font-weight: 700; }
+.live { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.live.error .live-status { color: var(--danger); }
+.stat.changed { animation: flash 1.2s; }
+@keyframes flash { from { color: var(--accent); } to { color: inherit; } }
+
+.table-wrap { overflow-x: auto; }
+.htmx-indicator { opacity: 0; transition: opacity .2s; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+.inline-error { color: var(--danger); font-size: 13px; margin: 8px 0 0; }
+.inline-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+.inline-form select { width: auto; }
+.ticket-controls { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 16px; }
+
+/* ---------- Điện thoại (≤ 640px) ---------- */
+@media (max-width: 640px) {
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; }
+  main { margin: 16px auto; padding: 0 12px; }
+  .card { padding: 12px; }
+
+  /* Menu thu gọn: nút ☰ mở / đóng (static/js/app.js đổi aria-expanded). */
+  .site-header .bar { flex-wrap: wrap; }
+  .nav-toggle { display: inline-block; }
+  .site-nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+  .site-nav.open { display: flex; }
+  .site-nav .links { flex-direction: column; gap: 0; }
+  .site-nav .links a { padding: 10px 4px; border-top: 1px solid var(--line); }
+  .site-nav .user { padding: 10px 4px; border-top: 1px solid var(--line); justify-content: space-between; }
+
+  /* Ô nhập 16px: iPhone không tự phóng to khi chạm vào ô. Nút cao ≥ 40px dễ bấm bằng ngón tay. */
+  input[type=text], input[type=password], input[type=email], input[type=search], textarea, select { font-size: 16px; max-width: none; }
+  .btn { padding: 10px 14px; }
+  /* Bộ lọc: Grid 2 cột — ô tìm kiếm cả hàng, trạng thái + ưu tiên cạnh nhau. */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .filters > div:first-child, .filters > .htmx-indicator { grid-column: 1 / -1; }
+  .filters > .htmx-indicator:empty { display: none; }
+  .filters select, .filters input { width: 100%; }
+  .inline-form { width: 100%; }
+  .inline-form select { flex: 1; min-width: 0; }
+  .ticket-controls { flex-direction: column; gap: 12px; }
+  .actions { width: 100%; }
+  .actions .btn, .actions form { flex: 1; text-align: center; }
+  .actions form .btn { width: 100%; }
+
+  /* Bảng ticket thành danh sách thẻ: mỗi ô hiện nhãn cột lấy từ data-label. */
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody, .table-cards tr, .table-cards td { display: block; width: 100%; }
+  .table-cards tr { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; padding: 8px 10px; background: #fff; }
+  .table-cards td { border: none; padding: 3px 0; display: flex; gap: 8px; }
+  .table-cards td::before { content: attr(data-label); flex: 0 0 96px; color: var(--muted); font-size: 13px; }
+  .table-cards td.cell-title { font-size: 16px; font-weight: 600; }
+  .table-cards td.cell-title::before { content: none; }
+  .table-cards .col-optional { display: none; }
+  .table-cards tr.overdue { border-left: 4px solid var(--warn); }
+  .table-cards tr.overdue td:first-child { box-shadow: none; }
+  .table-cards td.empty::before { content: none; }
+}

@@ -78,6 +78,8 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
   pre-commit, code review, câu hỏi kiểm tra)
 - Tuần 08: `docs/week-08/` (Celery + Redis, email thông báo, xuất Excel chạy nền, Celery Beat, cache, logging;
   minh chứng ảnh chụp ở `docs/week-08/minh-chung/`)
+- Tuần 09: `docs/week-09/` (wireframe, CSS responsive, HTMX, template tag, fetch; minh chứng trước / sau trên
+  điện thoại ở `docs/week-09/minh-chung/`)
 - Báo cáo tuần: `docs/internship/weekly-reports/`
 
 ## File storage (local or MinIO)
