@@ -1,5 +1,111 @@
+# TicketDesk — chạy toàn hệ thống bằng một lệnh (tuần 10):
+#
+#   docker compose up -d --build
+#
+# Mở http://localhost:8000 (tài khoản mẫu: manager / Demo@12345) · email: http://localhost:8025
+# Không cần file .env: mọi biến có giá trị mặc định cho máy local. Có .env thì giá trị trong .env được dùng.
+# File này dành cho máy local / demo (cookie không bắt buộc HTTPS, có tài khoản mẫu);
+# production đặt biến môi trường riêng và SEED_DEMO=0.
+
+# Cấu hình chung của 3 service dùng cùng image: web (Gunicorn), worker và beat (Celery).
+x-app: &app
+  image: ticketdesk:local
+  pull_policy: never                      # image build tại máy (service web), không kéo từ registry
+  restart: unless-stopped
+  environment: &app-env
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-docker-only-change-me-not-for-production}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    DJANGO_SECURE_COOKIES: "False"        # http://localhost, chưa có HTTPS
+    DJANGO_SECURE_SSL_REDIRECT: "False"
+    POSTGRES_DB: ${POSTGRES_DB:-ticketdesk}
+    POSTGRES_USER: ${POSTGRES_USER:-ticketdesk}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticketdesk}
+    POSTGRES_HOST: db                     # tên service trong mạng Docker, không phải localhost
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://redis:6379
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    SITE_URL: ${SITE_URL:-http://localhost:8000}
+    USE_S3: "False"
+  volumes:
+    - media:/app/media                    # web và worker dùng chung: worker ghi file Excel, web cho tải
+
 services:
-  # Run explicitly with --profile storage-init; MinIO itself belongs to Kidspeak.
+  web:
+    <<: *app
+    build: ./source/backend               # chỉ web build; worker, beat dùng lại image ticketdesk:local
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "1"                 # chỉ web chạy migrate
+      SEED_DEMO: ${SEED_DEMO:-1}          # tài khoản mẫu cho máy demo; production đặt 0
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    depends_on:
+      web: { condition: service_healthy }   # đợi web migrate xong mới nhận task
+      redis: { condition: service_healthy }
+      mailpit: { condition: service_started }
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    volumes: []
+    depends_on:
+      web: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ticketdesk}
+      POSTGRES_USER: ${POSTGRES_USER:-ticketdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ticketdesk}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"                       # cho Django chạy ngoài Docker (dev); container dùng db:5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Tuần 8: broker cho Celery (db 0) và cache (db 1).
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Tuần 8: SMTP giả để xem email ở local. Gửi tới cổng 1025, xem tại http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # Chỉ chạy khi gọi rõ: docker compose --profile storage-init up media-init-ticketdesk
+  # (MinIO thuộc dự án Kidspeak, nằm ở mạng ngoài kidspeak-net).
   media-init-ticketdesk:
     image: minio/mc:latest
     profiles: ["storage-init"]
@@ -29,42 +135,9 @@ services:
         mc admin policy attach ticketdesk-minio ticketdesk-media-rw --user ticketdesk-app
         echo 'TicketDesk private bucket and scoped credentials are ready.'
 
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5433:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  # Tuần 8: broker cho Celery (db 0) và cache (db 1).
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  # Tuần 8: SMTP giả để xem email ở local. Gửi tới cổng 1025, xem tại http://localhost:8025
-  mailpit:
-    image: axllent/mailpit:v1.27
-    ports:
-      - "1025:1025"
-      - "8025:8025"
-
 volumes:
-  postgres_data:
+  postgres_data:                          # dữ liệu PostgreSQL sống ngoài container
+  media:                                  # file đính kèm, file Excel xuất ra
 
 networks:
   kidspeak-net:

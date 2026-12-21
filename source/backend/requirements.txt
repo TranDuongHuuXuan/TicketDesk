@@ -13,3 +13,6 @@ django-debug-toolbar==6.0.0
 celery[redis]==5.7.0
 redis==8.2.0
 openpyxl==3.1.5
+# Tuần 10: chạy production trong Docker
+gunicorn==27.0.1
+whitenoise==6.12.0

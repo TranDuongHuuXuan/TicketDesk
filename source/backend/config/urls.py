@@ -11,8 +11,10 @@ from drf_spectacular.views import (
 )
 
 from apps.tickets.api.urls import category_router
+from config.health import healthz
 
 urlpatterns = [
+    path("healthz/", healthz, name="healthz"),
     path("", RedirectView.as_view(pattern_name="tickets:list", permanent=False)),
     path("admin/", admin.site.urls),
     # Giao diện web: Django template + HTMX, đăng nhập bằng session.

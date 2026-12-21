@@ -1,0 +1,19 @@
+# Không đưa vào image: môi trường ảo, secret, dữ liệu chạy thử, cache công cụ.
+venv/
+.venv/
+**/__pycache__/
+*.pyc
+.env
+.env.*
+media/
+staticfiles/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+celerybeat-schedule*
+*.sqlite3
+Dockerfile
+.dockerignore
