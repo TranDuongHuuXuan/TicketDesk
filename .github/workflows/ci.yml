@@ -1,0 +1,142 @@
+# CI/CD của TicketDesk (tuần 10).
+#
+# Mỗi pull request và mỗi lần push:
+#   lint    ruff (lint + format) và mypy
+#   test    pytest + coverage, chạy với PostgreSQL thật (service container)
+#   compose build image và chạy cả hệ thống bằng docker compose, gọi /healthz/ (kiểm tra "một lệnh chạy được")
+# Khi push lên main hoặc gắn tag v*:
+#   publish build và đẩy image lên GitHub Container Registry (ghcr.io)
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "feature/**"]
+    tags: ["v*"]
+
+# Hủy lần chạy cũ của cùng nhánh khi có commit mới (tiết kiệm phút chạy).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: source/backend
+
+env:
+  PYTHON_VERSION: "3.11"
+  # Biến tối thiểu để nạp settings; không phải secret thật.
+  DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-0123456789  # ≥ 32 byte (JWT HS256)
+  POSTGRES_DB: ticketdesk
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  POSTGRES_HOST: localhost
+  POSTGRES_PORT: "5432"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: source/backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy .
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ticketdesk
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: source/backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
+      - run: pytest --cov --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: source/backend/coverage.xml
+
+  compose:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up (không có .env, giống máy sạch)
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Kiểm tra web, static, API
+        run: |
+          curl --fail --silent http://localhost:8000/healthz/
+          curl --fail --silent --output /dev/null http://localhost:8000/accounts/login/
+          curl --fail --silent --output /dev/null http://localhost:8000/api/schema/
+          docker compose ps
+      - name: Log khi lỗi
+        if: failure()
+        run: docker compose logs --tail=100
+      - run: docker compose down -v
+        if: always()
+
+  publish:
+    # Chỉ đẩy image khi code đã vào main hoặc khi gắn tag phiên bản.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    needs: [compose]
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          # Tag theo commit (luôn có), theo phiên bản khi gắn tag v1.2.3, và latest cho main.
+          tags: |
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: source/backend
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
