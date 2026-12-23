@@ -4,7 +4,7 @@
   <h1 id="ticket-title">#{{ ticket.pk }} {{ ticket.title }}</h1>
   <p>
     {% status_badge ticket %}{% if ticket|is_overdue %} <span class="badge overdue">Cần xử lý gấp</span>{% endif %}
-    · Ưu tiên: <strong>{{ ticket.get_priority_display }}</strong>
+    · Ưu tiên: <strong class="prio prio-{{ ticket.priority }}">{{ ticket.get_priority_display }}</strong>
     · Danh mục: {{ ticket.category.name }}
   </p>
   <p class="meta">

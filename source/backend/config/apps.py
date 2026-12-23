@@ -12,6 +12,8 @@ class ConfigConfig(AppConfig):
     name = "config"
 
     def ready(self):
+        from . import checks  # noqa: F401  # đăng ký system check cho "check --deploy" (tuần 11)
+
         if not self._should_check_database():
             return
 

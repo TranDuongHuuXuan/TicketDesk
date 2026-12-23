@@ -147,7 +147,8 @@ class TestCiWorkflow:
     def test_lint_test_compose_then_publish(self):
         jobs = self.workflow["jobs"]
 
-        assert set(jobs) == {"lint", "test", "compose", "publish"}
+        # Tuần 11 thêm job deploy (chạy sau publish, xem test_week11.TestCiDeployJob).
+        assert set(jobs) == {"lint", "test", "compose", "publish", "deploy"}
         assert jobs["compose"]["needs"] == ["lint", "test"]
         assert jobs["publish"]["needs"] == ["compose"]
         assert jobs["publish"]["permissions"]["packages"] == "write"

@@ -25,6 +25,8 @@ step ruff format --check .
 step mypy .
 step python manage.py makemigrations --check --dry-run --settings=config.settings.test
 echo "+ pytest --cov"
-pytest -p no:cacheprovider --cov --cov-report= | tail -n 1   # pyproject.toml đã có -q
+# Không pipe pytest vào tail: pipe làm mất exit code → test lỗi mà script vẫn in OK (sửa ở tuần 11).
+pytest -p no:cacheprovider --cov --cov-report= > /tmp/pytest.log 2>&1 || { cat /tmp/pytest.log; exit 1; }
+tail -n 1 /tmp/pytest.log
 coverage report | tail -n 1
 echo "CI (lint + test): OK"

@@ -1,6 +1,8 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import generics, status
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,6 +10,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from . import login_limit
 from .permissions import IsUserDirectoryAdmin
 from .serializers import (
     AuthenticationErrorSerializer,
@@ -137,6 +140,12 @@ class LoginView(TokenObtainPairView):
                 AuthenticationErrorSerializer,
                 description="Credentials are invalid or the account is inactive.",
             ),
+            429: OpenApiResponse(
+                description=(
+                    "Too many failed logins from this IP for this username "
+                    "(default 5 in 15 minutes). Retry after the `Retry-After` seconds."
+                ),
+            ),
         },
         examples=[
             OpenApiExample(
@@ -163,7 +172,23 @@ class LoginView(TokenObtainPairView):
         auth=[],
     )
     def post(self, request, *args, **kwargs):
-        return super().post(request, *args, **kwargs)
+        # Tuần 11: sai quá nhiều lần → 429, không kiểm tra mật khẩu nữa (xem login_limit.py).
+        username = str(request.data.get("username", ""))
+        if login_limit.is_blocked(request, username):
+            return Response(
+                {"detail": login_limit.blocked_message(), "code": "too_many_login_attempts"},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+                headers={"Retry-After": str(settings.LOGIN_FAILURE_WINDOW)},
+            )
+        try:
+            response = super().post(request, *args, **kwargs)
+        except AuthenticationFailed:
+            # simplejwt báo sai mật khẩu bằng exception (DRF đổi thành 401), không trả response.
+            login_limit.register_failure(request, username)
+            raise
+        if response.status_code == status.HTTP_200_OK:
+            login_limit.reset(request, username)
+        return response
 
 
 class RefreshTokenView(TokenRefreshView):

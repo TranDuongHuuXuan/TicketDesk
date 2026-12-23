@@ -1,0 +1,107 @@
+# TicketDesk — chạy trên VPS (tuần 11).
+#
+# Khác docker-compose.yml (máy local) ở chỗ:
+#   - kéo image đã build sẵn từ GHCR (CI build), không build trên VPS;
+#   - chỉ web mở cổng, và chỉ ở 127.0.0.1 → Internet phải đi qua Nginx (HTTPS);
+#     db, redis KHÔNG mở cổng nào (Docker bỏ qua ufw, mở cổng là lộ ra Internet);
+#   - không có Mailpit: gửi email thật qua SMTP khai báo trong .env;
+#   - không tạo tài khoản mẫu, không tự migrate: scripts/deploy.sh chạy migrate trước khi đổi bản;
+#   - giới hạn kích thước log để log không làm đầy ổ đĩa.
+#
+# Dùng (trong thư mục deploy/ trên VPS, cạnh file .env):
+#   IMAGE_TAG=sha-abc1234 docker compose -f docker-compose.prod.yml up -d --wait
+# Thường không gọi tay mà qua scripts/deploy.sh.
+
+name: ticketdesk                          # tên volume cố định: ticketdesk_postgres_data, ticketdesk_media
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  image: ${IMAGE:-ghcr.io/tranduonghuuxuan/ticketdesk}:${IMAGE_TAG:-latest}
+  restart: unless-stopped
+  env_file: .env                          # secret, tên miền, SMTP, Sentry — xem production.env.example
+  environment: &app-env
+    DJANGO_SETTINGS_MODULE: config.settings.prod
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    REDIS_URL: redis://redis:6379
+    TRUSTED_PROXY_COUNT: "1"              # đứng sau đúng 1 proxy (Nginx) → lấy IP thật từ X-Forwarded-For
+    USE_S3: "False"
+  volumes:
+    - media:/app/media
+  logging: *logging
+
+services:
+  web:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:8000"             # chỉ Nginx trên cùng máy gọi được
+    environment:
+      <<: *app-env
+      RUN_MIGRATIONS: "0"                 # deploy.sh migrate riêng, trước khi thay container
+      SEED_DEMO: "0"
+    command:
+      - gunicorn
+      - config.wsgi:application
+      - --bind=0.0.0.0:8000
+      - --workers=3
+      - --timeout=60
+      - --access-logfile=-
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "/app/healthcheck.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    depends_on:
+      web: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    volumes: []
+    depends_on:
+      web: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:                          # lấy từ .env (Compose tự đọc .env cạnh file này)
+      POSTGRES_DB: ${POSTGRES_DB:?Thiếu POSTGRES_DB trong .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Thiếu POSTGRES_USER trong .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    logging: *logging
+
+volumes:
+  postgres_data:
+  media:

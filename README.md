@@ -109,6 +109,8 @@ Biến môi trường đọc từ `source/backend/.env` (hoặc `.env` ở thư 
   điện thoại ở `docs/week-09/minh-chung/`)
 - Tuần 10: `docs/week-10/` (Dockerfile, docker compose toàn hệ thống, GitHub Actions CI, GHCR; minh chứng ở
   `docs/week-10/minh-chung/`) · lịch sử phiên bản: `CHANGELOG.md`
+- Tuần 11: `docs/week-11/` (deploy lên VPS: Nginx, HTTPS, deploy tự động, Sentry, backup / khôi phục, giới hạn
+  đăng nhập sai; runbook ở `docs/week-11/05_RUNBOOK.md`) · file chạy trên server: `deploy/`
 - Báo cáo tuần: `docs/internship/weekly-reports/`
 
 ## File storage (local or MinIO)

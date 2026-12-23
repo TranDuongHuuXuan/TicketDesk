@@ -38,6 +38,11 @@ RUN DJANGO_SECRET_KEY=build-only DJANGO_ALLOWED_HOSTS=localhost \
  && sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh \
  && mkdir -p /app/media && chown -R app:app /app/media /app/staticfiles
 
+# Tuần 11: commit của image (CI truyền vào) → Sentry ghi lỗi theo phiên bản, dễ biết bản nào gây lỗi.
+# Đặt gần cuối để đổi commit không làm build lại các layer phía trên.
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 USER app
 EXPOSE 8000
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

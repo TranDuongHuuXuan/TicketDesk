@@ -275,3 +275,17 @@ LOGGING = {
         "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }
+
+# ---------------------------------------------------------------------------
+# Tuần 11: vận hành
+# ---------------------------------------------------------------------------
+# Số proxy của mình đứng trước Django (Nginx = 1). Dùng để lấy IP thật từ X-Forwarded-For
+# (giới hạn đăng nhập sai, log). Để 0 khi không có proxy: khi đó header này do client tự gửi,
+# tin vào là bị giả IP.
+TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
+REST_FRAMEWORK["NUM_PROXIES"] = TRUSTED_PROXY_COUNT  # DRF throttling dùng cùng quy tắc
+
+# Giới hạn đăng nhập sai (apps/accounts/login_limit.py), cho cả trang web và API JWT.
+LOGIN_FAILURE_LIMIT = env.int("LOGIN_FAILURE_LIMIT", default=5)  # mỗi cặp (IP, tên đăng nhập)
+LOGIN_FAILURE_IP_LIMIT = env.int("LOGIN_FAILURE_IP_LIMIT", default=20)  # mỗi IP, mọi tên
+LOGIN_FAILURE_WINDOW = env.int("LOGIN_FAILURE_WINDOW", default=15 * 60)  # giây

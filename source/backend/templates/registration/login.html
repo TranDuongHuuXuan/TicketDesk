@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Đăng nhập · TicketDesk{% endblock %}
 {% block content %}
-<div class="card" style="max-width:420px;margin:40px auto">
+<div class="card auth-card">
   <h1>Đăng nhập</h1>
+  {% if blocked_message %}
+    <ul class="errorlist" role="alert"><li>{{ blocked_message }}</li></ul>
+  {% endif %}
   {% if form.non_field_errors %}
     <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
   {% endif %}

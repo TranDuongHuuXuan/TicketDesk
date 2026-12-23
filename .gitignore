@@ -28,3 +28,6 @@ htmlcov/
 
 # Celery Beat (tuần 8)
 celerybeat-schedule*
+
+# Tuần 11: trạng thái deploy trên VPS (tag đang chạy, lịch sử)
+deploy/.deploy-state/
