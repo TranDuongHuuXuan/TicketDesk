@@ -17,7 +17,7 @@
       <td data-label="Mã">#{{ t.pk }}</td>
       <td data-label="Tiêu đề" class="cell-title"><a href="{% url 'tickets:detail' t.pk %}">{{ t.title }}</a></td>
       <td data-label="Trạng thái">{% status_badge t %}{% if t|is_overdue %} <span class="badge overdue">Gấp</span>{% endif %}</td>
-      <td data-label="Ưu tiên">{{ t.get_priority_display }}</td>
+      <td data-label="Ưu tiên"><span class="prio prio-{{ t.priority }}">{{ t.get_priority_display }}</span></td>
       <td data-label="Danh mục">{{ t.category.name }}</td>
       <td data-label="Người tạo" class="col-optional">{{ t.created_by.username }}</td>
       <td data-label="Người xử lý">{{ t.assignee.username|default:"—" }}</td>

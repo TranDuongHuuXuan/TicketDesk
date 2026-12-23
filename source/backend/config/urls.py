@@ -10,6 +10,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.accounts.web_views import RateLimitedLoginView
 from apps.tickets.api.urls import category_router
 from config.health import healthz
 
@@ -18,7 +19,7 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="tickets:list", permanent=False)),
     path("admin/", admin.site.urls),
     # Giao diện web: Django template + HTMX, đăng nhập bằng session.
-    path("accounts/login/", auth_views.LoginView.as_view(), name="login"),
+    path("accounts/login/", RateLimitedLoginView.as_view(), name="login"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="web-logout"),
     path("accounts/users/", include("apps.accounts.web_urls")),
     path("tickets/", include("apps.tickets.urls")),

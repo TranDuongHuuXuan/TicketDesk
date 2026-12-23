@@ -6,6 +6,28 @@ Ghi lại thay đổi đáng chú ý của TicketDesk. Định dạng theo [Keep
 
 ## [Chưa phát hành]
 
+## [0.11.0] — tuần 11: Deploy và vận hành
+
+### Thêm
+- Giới hạn đăng nhập sai cho trang web và API JWT: 5 lần mỗi cặp (IP, tên đăng nhập), 20 lần mỗi IP, trong 15 phút;
+  trả 429 kèm `Retry-After`; Redis chết thì cho qua.
+- `deploy/docker-compose.prod.yml`: chạy image từ GHCR, chỉ mở `127.0.0.1:8000`, db/redis không mở cổng, giới hạn log.
+- `deploy/nginx/`: reverse proxy, giới hạn upload 10 MB, giới hạn tần suất URL đăng nhập, sẵn cho Certbot.
+- `deploy/scripts/`: `setup-vps.sh` (SSH key, tắt root, ufw, Docker), `deploy.sh` (backup → migrate → thay container
+  → kiểm tra → tự rollback, `--rollback`), `backup.sh` (pg_dump + media, giữ 14 ngày, rclone), `restore.sh`.
+- Sentry (bật khi có `SENTRY_DSN`, không gửi dữ liệu cá nhân), lệnh `manage.py sentry_check`.
+- `healthcheck.py` cho production; system check `ticketdesk.E001` (secret mẫu), `ticketdesk.W001` (`SEED_DEMO=1`).
+- GitHub Actions: job `deploy` qua SSH khi merge vào `main` (bật bằng biến `DEPLOY_ENABLED`); image ghi
+  `APP_VERSION` theo commit.
+- Runbook vận hành và hướng dẫn deploy trên VPS (`docs/week-11/`).
+
+### Thay đổi
+- Production: HSTS mặc định 1 giờ kèm `includeSubDomains`, `Referrer-Policy: same-origin`, đọc IP thật sau proxy
+  (`TRUSTED_PROXY_COUNT`).
+- CI không huỷ lần chạy đang dở trên `main` (tránh huỷ giữa lúc deploy).
+- Giao diện đổi sang bảng màu indigo: header đậm, nút có hover/focus, badge trạng thái và export, chấm màu ưu tiên,
+  thẻ số liệu; bỏ style màu viết thẳng trong template; favicon và email đồng bộ màu (`docs/week-11/06_BANG_MAU.md`).
+
 ## [0.10.0] — tuần 10: Docker và CI/CD
 
 ### Thêm

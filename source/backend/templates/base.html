@@ -16,7 +16,7 @@
 <a class="skip-link" href="#content">Bỏ qua tới nội dung chính</a>
 <header class="site-header">
   <div class="bar">
-    <a class="brand" href="{% url 'tickets:list' %}">TicketDesk</a>
+    <a class="brand" href="{% url 'tickets:list' %}"><img src="{% static 'img/favicon.svg' %}" alt="" width="26" height="26">TicketDesk</a>
     {% if user.is_authenticated %}
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">☰ Menu</button>
       <nav id="site-nav" class="site-nav" aria-label="Điều hướng chính">

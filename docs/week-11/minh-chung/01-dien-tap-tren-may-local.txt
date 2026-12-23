@@ -1,0 +1,133 @@
+TicketDesk tuần 11 — diễn tập trên máy local, 22/12/2026 (Windows 11, Docker Desktop, Git Bash)
+Chạy deploy/docker-compose.prod.yml với tên project riêng (COMPOSE_PROJECT_NAME=ticketdesk-prodtest,
+không đụng DB dev), image tự build ticketdesk:week11 (SKIP_PULL=1 vì không kéo từ GHCR), .env giống
+production: DJANGO_SECURE_SSL_REDIRECT=True, DJANGO_ALLOWED_HOSTS=ticketdesk.example.com, secret ngẫu nhiên.
+Không có Nginx: request gửi thẳng vào 127.0.0.1:8000 kèm Host và X-Forwarded-Proto như Nginx sẽ gửi.
+Dưới đây là output thật (đã lược các dòng "Container ... Started").
+
+===================================================================== 1. Deploy lần đầu
+$ bash scripts/deploy.sh week11
+[deploy ...]                 1/5 Bỏ qua pull (SKIP_PULL=1), dùng image week11 có sẵn
+[deploy ...]                 2/5 Bỏ qua backup (lần deploy đầu hoặc SKIP_BACKUP=1)
+[deploy ...]                 3/5 Migrate bằng image mới
+[deploy ...]                 4/5 Thay container, đợi web healthy
+ Container ticketdesk-prodtest-db-1 Healthy
+ Container ticketdesk-prodtest-worker-1 Healthy
+ Container ticketdesk-prodtest-web-1 Healthy
+ Container ticketdesk-prodtest-redis-1 Healthy
+ Container ticketdesk-prodtest-beat-1 Healthy
+[deploy 2026-12-22 10:53:38] 5/5 Kiểm tra /healthz/
+[deploy 2026-12-22 10:53:38] Xong: đang chạy week11
+real    0m18.304s
+
+===================================================================== 2. Bảo mật HTTP
+1) healthz qua 'Nginx' (Host thật + https):  200
+2) http thường (chưa qua HTTPS) → chuyển:   301 -> https://ticketdesk.example.com/healthz/
+3) Host lạ (gọi thẳng IP):                  400
+4) header bảo mật:
+     X-Frame-Options: DENY
+     Strict-Transport-Security: max-age=3600; includeSubDomains
+     X-Content-Type-Options: nosniff
+     Referrer-Policy: same-origin
+     Set-Cookie: csrftoken=...; Path=/; SameSite=Lax; Secure
+5) static (WhiteNoise):                     200
+6) cổng db/redis có mở ra ngoài không:
+beat: 8000/tcp
+db: 5432/tcp                  <- chỉ cổng nội bộ, không publish
+redis: 6379/tcp               <- chỉ cổng nội bộ, không publish
+web: 127.0.0.1:8000->8000/tcp <- chỉ localhost, Internet phải qua Nginx
+worker: 8000/tcp
+
+===================================================================== 3. Giới hạn đăng nhập sai (API, sau 1 proxy)
+Sai 5 lần từ IP 203.0.113.5: 401 401 401 401 401
+Lần 6, mật khẩu ĐÚNG, cùng IP:   429
+Mật khẩu đúng từ IP khác:        200
+Giả IP ở đầu X-Forwarded-For:    429      (X-Forwarded-For: "1.2.3.4, 203.0.113.5" → vẫn nhận ra 203.0.113.5)
+Log của web:
+{"time": "2026-12-22T03:54:00.024+00:00", "level": "WARNING", "logger": "apps.accounts.login_limit",
+ "event": "login_blocked", "ip": "203.0.113.5", "username_hash": "b8e198ddec46fc9e"}
+
+===================================================================== 4. Diễn tập backup → xoá → khôi phục
+$ python manage.py seed_tickets --count 500 --seed 11
+Đã tạo 500 ticket và 518 bình luận.
+(+ 1 file đính kèm attachments/dien-tap/bien-ban.txt)
+
+$ bash scripts/backup.sh
+[backup 2026-12-22 10:54:29] pg_dump → .../backup/db_2026-12-22_105429.dump
+[backup 2026-12-22 10:54:30] media → .../backup/media_2026-12-22_105429.tar.gz
+[backup 2026-12-22 10:54:35] Dung lượng: db 76K, media 1.0K
+[backup 2026-12-22 10:54:36] Xong
+
+TRUOC SU CO  : tickets=500 comments=518
+# psql: TRUNCATE tickets_ticket CASCADE;   rm -rf /app/media/attachments
+SAU KHI XOA   : tickets=0 comments=0
+
+$ bash scripts/restore.sh db_2026-12-22_105429.dump media_2026-12-22_105429.tar.gz --yes
+[restore 2026-12-22 10:56:54] Dừng web, worker, beat
+[restore 2026-12-22 10:56:58] pg_restore .../db_2026-12-22_105429.dump
+[restore 2026-12-22 10:56:59] Khôi phục media .../media_2026-12-22_105429.tar.gz
+[restore 2026-12-22 10:56:59] Chạy lại ứng dụng
+[restore 2026-12-22 10:57:07] Xong sau 13 giây
+SAU KHOI PHUC : tickets=500 comments=518
+file đính kèm: Bien ban dien tap backup tuan 11
+-rw-r--r-- 1 1000 1000 32 Dec 22 03:54 bien-ban.txt     (chủ sở hữu uid 1000 = user app, web đọc được)
+healthz: {"status": "ok", "database": "ok"}
+
+Hai lần chạy restore đầu bị lỗi (đường dẫn kiểu MSYS /tmp/... của Git Bash, Docker trên Windows không mount
+được) và để lại web/worker/beat ở trạng thái dừng. Đã sửa: đổi đường dẫn bằng cygpath khi có, dùng đường dẫn
+tương đối tới file compose, và thêm trap ERR để lỗi ở bất kỳ bước nào cũng chạy lại ứng dụng.
+
+===================================================================== 5. Deploy bản lỗi → tự rollback
+(image ticketdesk:broken = week11 nhưng healthcheck luôn báo lỗi)
+$ WAIT_TIMEOUT=60 bash scripts/deploy.sh broken
+[deploy 2026-12-22 10:57:20] 1/5 Bỏ qua pull (SKIP_PULL=1), dùng image broken có sẵn
+[deploy 2026-12-22 10:57:21] 2/5 Backup trước khi migrate
+[deploy 2026-12-22 10:57:23] 3/5 Migrate bằng image mới
+[deploy 2026-12-22 10:57:26] 4/5 Thay container, đợi web healthy
+[deploy 2026-12-22 10:58:30] Deploy broken LỖI. Log web gần nhất:
+[deploy 2026-12-22 10:58:31] Quay lại bản đang chạy trước đó: week11
+deploy exit=1
+--- đang chạy:
+ticketdesk:week11 healthy
+
+===================================================================== 6. Rollback bằng tay
+$ bash scripts/deploy.sh week11b         # bản mới (cùng nội dung, tag khác)
+[deploy 2026-12-22 10:59:06] Xong: đang chạy week11b
+$ bash scripts/deploy.sh --rollback
+[deploy 2026-12-22 10:59:07] ROLLBACK: week11b → week11
+[deploy 2026-12-22 10:59:07] 2-3/5 Rollback: không backup, không migrate
+[deploy 2026-12-22 10:59:18] Xong: đang chạy week11
+$ cat .deploy-state/history.log
+2026-12-22 10:53:38 OK week11
+2026-12-22 10:58:30 FAIL broken
+2026-12-22 10:59:06 OK week11b
+2026-12-22 10:59:18 OK week11
+$ ls backup/        (deploy tự backup trước mỗi lần migrate)
+db_2026-12-22_105429.dump   db_2026-12-22_105721.dump   db_2026-12-22_105850.dump
+media_2026-12-22_105429.tar.gz  media_2026-12-22_105721.tar.gz  media_2026-12-22_105850.tar.gz
+
+===================================================================== 7. Nginx và Sentry
+$ docker run --rm -v .../ticketdesk.conf:/etc/nginx/conf.d/... -v .../ticketdesk-proxy.conf:/etc/nginx/snippets/... nginx:1.27-alpine nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ docker run --rm -e SENTRY_DSN=https://publickey@o0.ingest.sentry.io/1 ... ticketdesk:week11 \
+    sh -c 'python manage.py check --deploy && python -c "...sentry_sdk.get_client()..."'
+System check identified no issues (1 silenced).
+sentry active: True release: local-week11
+
+===================================================================== 8. check --deploy
+# biến môi trường giống production
+System check identified no issues (1 silenced).          # silenced = security.W021 (HSTS preload), lý do ở 01_DEPLOY_VA_VAN_HANH.md
+# secret mẫu của repo + SEED_DEMO=1
+ERRORS:   ?: (ticketdesk.E001) DJANGO_SECRET_KEY đang là giá trị mẫu lấy từ repo.
+WARNINGS: ?: (security.W009) Your SECRET_KEY has less than 50 characters ...
+          ?: (ticketdesk.W001) SEED_DEMO=1: container web sẽ tạo tài khoản mẫu với mật khẩu ai cũng biết.
+
+===================================================================== 9. Kiểm thử
+ruff check . → All checks passed!     ruff format --check → 94 files unchanged
+mypy . → Success: no issues found in 73 source files
+makemigrations --check → No changes detected
+pytest → 311 passed, 4 xfailed           coverage → TOTAL 95%
+
+Môi trường diễn tập đã xoá sau khi chạy (docker compose down -v, xoá .env tạm).
